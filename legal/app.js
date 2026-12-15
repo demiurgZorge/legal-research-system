@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id)
-let tab, info, pending=false, checked
+let tab, info, view=0, checked, importing=false
 const out=$('output')
 function add(root,tag,text=''){
   const n=document.createElement(tag)
@@ -7,39 +7,54 @@ function add(root,tag,text=''){
   root.append(n)
   return n
 }
-async function post(path,data={}){
+async function rpc(path,data={}){
   const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   if(!res.ok && !res.headers.get('content-type')?.includes('json'))throw Error('HTTP '+res.status)
   const value=await res.json()
   if(!res.ok || value.status==='ERROR')throw Error(value.error||value.error_type||'Ошибка запроса')
   return value
 }
-async function run(fn,clear=true){
-  if(pending)return
-  pending=true
+class Superseded extends Error {}
+async function post(path,data={}){
+  const stamp=view
+  const value=await rpc(path,data)
+  if(stamp!==view)throw new Superseded()
+  return value
+}
+async function run(fn,clear=true,control=null){
+  if(control?.disabled)return
+  if(control)control.disabled=true
+  const stamp=clear?++view:view
   if(clear)out.replaceChildren()
   $('status').textContent='Выполняется запрос…'
-  const controls=[...document.querySelectorAll('button,input,select,textarea')].filter(n=>!n.disabled)
-  controls.forEach(n=>n.disabled=true)
-  try{await fn();$('status').textContent=''}
-  catch(e){$('status').textContent=e.message}
-  finally{controls.forEach(n=>n.disabled=false);pending=false;updateSave()}
+  try{
+    await fn()
+    if(view===stamp)$('status').textContent=''
+  }catch(e){
+    if(view===stamp && !(e instanceof Superseded))$('status').textContent=e.message
+  }finally{
+    if(control)control.disabled=false
+    updateSave()
+  }
 }
-function updateSave(){$('save').disabled=!(checked && info?.writable && info.connected)}
+function updateSave(){$('save').disabled=importing || !(checked && info?.writable && info.connected)}
 function selectTab(b){
+  view++
   tab=b.dataset.tab
   document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('active',n===b))
   $('heading').textContent=b.textContent
-  for(const id of ['chat','graph','csv','documents'])$(id).hidden=tab!==id
+  for(const id of ['chat','graph','csv','documents','settings'])$(id).hidden=tab!==id
   $('search').hidden=!['find','concepts','summaries'].includes(tab)
   $('stats').hidden=tab==='find'
   $('query').placeholder=tab==='find'?'Номер статьи или слова из названия':'Фраза для семантического поиска'
-  $('code').hidden=['csv','documents'].includes(tab)
+  $('code').hidden=['csv','documents','settings'].includes(tab)
   $('casebar').hidden=!['chat','documents'].includes(tab)
   $('history').hidden=tab!=='chat'
   out.replaceChildren()
   $('status').textContent=''
   if(tab==='documents')showCase()
+  if(tab==='settings')loadSettings()
+  if(tab==='chat')historyView()
 }
 function tool(name,args){return post('tool',{tool:name,args})}
 const titles=new Map()
@@ -57,7 +72,8 @@ async function loadTitles(ids){
   try{
     const rows=await post('titles',{ids:keys})
     for(const [id,name] of Object.entries(rows))titles.set(id,name)
-  }catch{
+  }catch(error){
+    if(error instanceof Superseded)throw error
     add(out,'small','Не удалось получить заголовки из графа. Показаны доступные названия и номера.')
   }
 }
@@ -98,7 +114,7 @@ function reportTitles(reports){
 function showActivity(card,r){
   if(!r.activity)return
   const warning={
-    limit:'Достигнут лимит раундов. Проверка может быть неполной.',
+    limit:'Выполнено раундов · '+r.steps+'. Проверка может быть неполной. Лимит меняется в «Настройках».',
     repeated:'Агент повторил уже выполненные запросы. Дополнительный поиск остановлен.'
   }[r.stop]
   if(warning)add(card,'p',warning)
@@ -113,7 +129,9 @@ function showActivity(card,r){
   }
 }
 function showReport(r){
+  if(out.querySelector?.('[data-report="'+r.id+'"]'))return
   const card=add(out,'article')
+  card.setAttribute?.('data-report',r.id)
   add(card,'small','№ '+r.id+' · '+(info.sources[r.code]||'Все кодексы')+' · Кандидатов '+r.candidates.length)
   add(card,'h3',r.question)
   for(const c of r.claims)add(card,'p',c.text+' ['+c.sources.join(', ')+']')
@@ -314,8 +332,8 @@ async function inspect(){
   else if(name==='search_appendix_rows')args={appendix_number:id,query:$('term').value}
   await renderGraph(await tool(name,args))
 }
-async function generate(){
-  const data=await post('extract',{preview:true,node_id:$('target').value.trim()})
+async function generate(jobId){
+  const data=await post('jobs/result',{id:jobId})
   const links=$('downloads')
   for(const a of links.children)URL.revokeObjectURL(a.href)
   links.replaceChildren()
@@ -338,44 +356,23 @@ async function preview(){
   await samples(out,result.sample)
   if(result.unique)checked=data
 }
-function bind(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(fn)}}
+function bind(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(fn,true,e.submitter)}}
 $('probe').onclick=()=>run(async()=>{
   const r=await post('check-embedding')
   add(out,'p','Сервис эмбеддингов ответил. Размерность вектора · '+r.dimension)
 },false)
 bind('lookup',search)
-bind('generate',generate)
+
 bind('inspect',inspect)
-bind('study',async()=>{await post('study',Object.fromEntries(Array.from($('study').elements).filter(n=>n.name).map(n=>[n.name,n.value])));add(out,'p','Фрагмент сохранён')})
-bind('ask',async()=>{
-  const r=await post('ask',{question:$('question').value,dialog:$('dialog').value,code:$('code').value})
-  await reportTitles([r])
-  showReport(r)
-  $('question').value=''
-},false)
-$('history').onclick=()=>run(async()=>{
-  const reports=await post('history',{dialog:$('dialog').value})
-  await reportTitles(reports)
-  for(const r of reports)showReport(r)
-})
-$('dialog').oninput=()=>{out.replaceChildren();$('materials').value='';$('phrase').value=''}
 $('tool').onchange=()=>{$('term').hidden=$('tool').value!=='search_appendix_rows'}
 $('file').onchange=$('kind').onchange=()=>{checked=null;updateSave()}
 $('preview').onclick=()=>run(preview)
 $('save').onclick=()=>{
   if(confirm('Записать проверенный CSV в базу? Связи понятий объединятся, резюме совпавших пунктов обновятся.'))
-    run(async()=>{add(out,'p','Обработано · '+(await post('import',checked)).processed);checked=null})
+    importChecked()
 }
 $('close').onclick=()=>$('reader').close()
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>selectTab(b)
-selectTab(document.querySelector('nav button'))
-run(async()=>{
-  info=await post('info')
-  for(const [id,name] of Object.entries(info.sources))$('code').add(new Option(name,id))
-  $('mode').textContent=info.connected?'Корпус включён · 10 кодексов':'Локальный архив · корпус выключен'
-  $('policy').textContent=info.writable?'Запись доступна после проверки файла.':'Запись выключена · corpus.allow_import = false'
-})
-
 function applyTheme(value) {
   document.documentElement.dataset.theme = value
 }

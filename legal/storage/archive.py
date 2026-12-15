@@ -1,18 +1,22 @@
 import json
 import sqlite3
 
-from ..documents.repository import Documents
 from ..agent.prompts import METHOD
+from ..documents.repository import Documents
+from ..jobs.context import committing
 from ..values import cosine, digest, encode, now
 
 
 class Archive:
     """Неизменяемые версии исследований. Поиск только по активным версиям."""
 
-    def __init__(self, path):
+    def __init__(self, path, initialize=True):
+        self.path = path
         self.db = sqlite3.connect(path, timeout=15)
         self.db.row_factory = sqlite3.Row
-        self.documents = Documents(self.db)
+        self.documents = Documents(self.db, initialize)
+        if not initialize:
+            return
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS studies(
             id TEXT PRIMARY KEY, point TEXT, article TEXT, title TEXT,
@@ -25,7 +29,11 @@ class Archive:
             id INTEGER PRIMARY KEY, created TEXT, dialog TEXT, report TEXT);
         """)
 
+    def fork(self):
+        return Archive(self.path, initialize=False)
+
     def record(self, dialog, report):
+        committing()
         with self.db:
             return self.db.execute(
                 "INSERT INTO runs(created,dialog,report) VALUES(?,?,?)",
@@ -68,6 +76,7 @@ class Archive:
             vectors = [ai.vector(text) for _, text in values]
             for v in vectors:
                 cosine(vectors[0], v)
+        committing()
         with self.db:
             if not cached:
                 self.db.execute(

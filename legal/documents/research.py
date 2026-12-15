@@ -1,4 +1,5 @@
 from ..values import encode
+from ..jobs.context import committing, checkpoint
 
 TASK = """Составь резюме материала дела по-русски. Выдели стороны, требования, даты,
 суммы, условия и противоречия. Сохрани адреса важных фрагментов. Отличай утверждения
@@ -31,9 +32,12 @@ class Research:
         self.repo, self.ai = repo, ai
 
     def reduce(self, task, items):
+        level = 0
         while True:
+            level += 1
             notes = []
-            for group in batches(items):
+            for index, group in enumerate(batches(items), 1):
+                checkpoint(f"Резюме · проход {level} · блок {index}")
                 text = self.ai.json(task, dict(materials=group)).get("summary")
                 if not isinstance(text, str) or not text.strip() or len(text) > 3000:
                     raise ValueError("Модель не вернула краткое резюме. Повторите исследование.")
@@ -51,6 +55,7 @@ class Research:
             raise ValueError("Документ отсутствует в деле")
         parts = self.repo.parts(case, doc, limit=50000)
         text = self.reduce(TASK, ([p["num"], p["label"], p["body"]] for p in parts))
+        committing()
         self.repo.note(doc, text, self.ai.model)
 
     def case(self, case):
@@ -58,4 +63,5 @@ class Research:
         if not files or any(not f["summary"] for f in files):
             raise ValueError("Сначала исследуйте каждый документ дела")
         text = self.reduce(BRIEF, ([f["name"], f["summary"]] for f in files))
+        committing()
         self.repo.brief(case, files, text, self.ai.model)

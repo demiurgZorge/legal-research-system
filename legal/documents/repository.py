@@ -2,8 +2,10 @@ from ..values import digest, now
 
 
 class Documents:
-    def __init__(self, db):
+    def __init__(self, db, initialize=True):
         self.db = db
+        if not initialize:
+            return
         db.executescript("""
         CREATE TABLE IF NOT EXISTS case_files(
           id INTEGER PRIMARY KEY, dialog TEXT, name TEXT, hash TEXT, original BLOB,

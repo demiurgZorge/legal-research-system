@@ -7,6 +7,7 @@ function action(root,label,handler){
   const btn=add(root,'button',label)
   btn.type='button'
   btn.onclick=handler
+  return btn
 }
 function showCase(){
   return run(async()=>renderCase(await caseRequest('list')))
@@ -31,9 +32,11 @@ function renderCase(data){
     number.value=1
     number.setAttribute('aria-label','Номер фрагмента')
     action(row,'Читать с фрагмента',()=>readCase({document_id:file.id,start:Number(number.value)}))
-    action(row,file.summary?'Исследовать заново':'Исследовать документ',
-      ()=>run(async()=>renderCase(await caseRequest('study',{document_id:file.id}))))
+    const study=action(row,file.summary?'Исследовать заново':'Исследовать документ',
+      ()=>enqueue('case/study',{document_id:file.id}))
+    study.setAttribute('data-study',file.id)
   }
+  if(typeof syncControls==='function')syncControls()
 }
 function readCase(params,offset=0){
   return run(async()=>{
@@ -61,22 +64,34 @@ function fileContent(file){
   })
 }
 $('contents').onclick=showCase
-$('brief').onclick=()=>run(async()=>renderCase(await caseRequest('brief')))
+$('brief').onclick=()=>enqueue('case/brief',{})
 $('caseSearch').onsubmit=e=>{
   e.preventDefault()
   readCase({query:$('phrase').value})
 }
-$('upload').onsubmit=e=>{
+$('upload').onsubmit=async e=>{
   e.preventDefault()
-  run(async()=>{
-    for(const file of $('materials').files){
+  const control=e.submitter, dialog=$('dialog').value
+  if(control.disabled)return
+  const stamp=view
+  const files=Array.from($('materials').files)
+  control.disabled=true
+  const notes=[]
+  try{
+    for(const file of files){
       try{
         if(file.size>20*1024**2)throw Error('Файл больше 20 МиБ')
-        const result=await caseRequest('upload',{name:file.name,content:await fileContent(file)})
-        add(out,'p',file.name+(result.duplicate?' · использована сохранённая версия':' · сохранён'))
-      }catch(error){add(out,'p',file.name+' · '+error.message)}
+        const result=await rpc('case/upload',{dialog,name:file.name,content:await fileContent(file)})
+        notes.push(file.name+(result.duplicate?' · использована сохранённая версия':' · сохранён'))
+      }catch(error){notes.push(file.name+' · '+error.message)}
     }
-    $('materials').value=''
-    renderCase(await caseRequest('list'))
-  })
+    if(dialog===$('dialog').value){
+      $('materials').value=''
+      refreshLinks()
+      if(tab==='documents' && view===stamp){
+        await showCase()
+        if(dialog===$('dialog').value && tab==='documents')$('status').textContent=notes.join(' · ')
+      }
+    }
+  }finally{control.disabled=false}
 }

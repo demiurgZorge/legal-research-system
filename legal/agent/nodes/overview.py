@@ -1,5 +1,6 @@
+from ...jobs.context import limit
 from ...values import numbers
-from ..prompts import PICK
+from ..prompts import selection_prompt
 from ..tools.evidence import merge, read_source
 
 
@@ -16,8 +17,9 @@ class Overview:
             for i, h in enumerate(pool, 1)
         ]
         payload = dict(**state["request"], menu=menu)
-        result = self.ai.json(PICK, payload)
-        chosen = numbers(result.get("numbers", []), len(menu))[:5]
+        size = limit("reading")
+        result = self.ai.json(selection_prompt(size), payload)
+        chosen = numbers(result.get("numbers", []), len(menu))[:size]
         return dict(
             selected=[pool[i - 1]["article"] for i in chosen],
             _events=[dict(input=payload, output=result)],

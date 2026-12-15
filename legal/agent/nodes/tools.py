@@ -4,7 +4,9 @@ from time import perf_counter
 
 from pydantic import ValidationError
 
+from ...jobs.context import Cancelled, checkpoint, limit
 from ...values import encode
+from ..activity import LABELS
 from ..protocol import tool_message
 from ..tools.catalog import catalog
 from ..tools.dispatch import Dispatcher
@@ -37,18 +39,21 @@ class Tools:
             return {"status": "invalid_arguments", "fields": [e["loc"] for e in exc.errors()]}, []
         except ValueError:
             return {"status": "invalid_scope_or_value"}, []
+        except Cancelled:
+            raise
         except Exception as exc:
             LOG.warning("Tool %s failed (%s)", name, type(exc).__name__)
             return {"status": "error", "error": type(exc).__name__}, []
 
     def __call__(self, state):
-        allowed = catalog(self.corpus, state["scope"],state.get("materials"))
+        allowed = catalog(self.corpus, state["scope"], state.get("materials"))
         seen, events, responses = set(state["seen"]), [], []
         sources = state["evidence"]
         for i, call in enumerate(state["pending"]):
             start = perf_counter()
             fn = call["function"]
-            if i >= 5:
+            checkpoint("Инструменты", tool=LABELS.get(fn["name"], "Проверка вызова"))
+            if i >= limit("calls"):
                 result, additions = {"status": "batch_limit"}, []
             else:
                 result, additions = self.execute(fn, state, allowed, seen)

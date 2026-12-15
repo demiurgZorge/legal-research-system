@@ -1,5 +1,6 @@
-from ..documents.navigation import preview
 from ..corpus import scope
+from ..documents.navigation import preview
+from ..jobs.context import limit as setting
 from .graph import build_graph
 
 
@@ -7,13 +8,15 @@ class ResearchAgent:
     def __init__(self, archive, ai, external=None):
         self.store, self.ai = archive, ai
         limit = getattr(ai, "max_rounds", 8)
-        self.limit = limit if type(limit) is int else 8
+        self.limit = setting("rounds", limit if type(limit) is int else 8)
         self.graph = build_graph(archive, ai, external, self.limit)
 
     def ask(self, question, dialog="default", code=None):
         if not question.strip():
             raise ValueError("Пустой вопрос")
-        history = [[r["question"], r["claims"]] for r in self.store.history(dialog, 3)]
+        history = [
+            [r["question"], r["claims"]] for r in self.store.history(dialog, setting("history"))
+        ]
         outline = self.store.documents.outline(dialog)
         state = self.graph.invoke(
             dict(
@@ -46,7 +49,9 @@ class ResearchAgent:
             "trace",
         )
         report = {k: state[k] for k in keys}
-        report.update(question=question, model=self.ai.model, space=self.ai.space)
+        report.update(
+            max_rounds=self.limit, question=question, model=self.ai.model, space=self.ai.space
+        )
         report["id"] = self.store.record(dialog, report)
         return report
 

@@ -11,7 +11,6 @@ class Service:
         self.ai = ai
         self.corpus = corpus
         self.allow_import = allow_import
-        self.agent = ResearchAgent(store, ai, corpus)
 
     def handle(self, path, data):
         dialog = data.get("dialog", "default")
@@ -27,7 +26,11 @@ class Service:
             vector = self.ai.vector("ставка рефинансирования")
             return dict(dimension=len(vector))
         if path == "/ask":
-            return for_browser(self.agent.ask(data["question"], dialog, data.get("code")))
+            return for_browser(
+                ResearchAgent(self.store, self.ai, self.corpus).ask(
+                    data["question"], dialog, data.get("code")
+                )
+            )
         if path == "/history":
             return [for_browser(report) for report in self.store.history(dialog)]
         if path == "/study":

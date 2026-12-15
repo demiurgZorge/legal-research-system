@@ -5,6 +5,7 @@ import socket
 import urllib.request
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
+from .jobs.context import checkpoint, limit
 from .values import encode, cosine
 from .agent.prompts import ANSWER, PICK, METHOD
 
@@ -45,6 +46,7 @@ class LocalAI:
 
     @staticmethod
     def post(url, payload, label, timeout):
+        checkpoint()
         target = destination(url)
         try:
             req = urllib.request.Request(
@@ -58,7 +60,9 @@ class LocalAI:
             raise ServiceError(f"{label} · {target} · сервер вернул некорректный JSON") from exc
 
     def vector(self, value):
-        result = self.post(self.embed, {"text": value}, "Эмбеддинги · local.embedding_url", 60)
+        result = self.post(
+            self.embed, {"text": value}, "Эмбеддинги · local.embedding_url", limit("embed_timeout")
+        )
         try:
             v = result["embedding"]
             cosine(v, v)
@@ -73,7 +77,7 @@ class LocalAI:
             PICK: "отбор статей",
             ANSWER: "формирование ответа",
             METHOD: "извлечение понятий и резюме",
-        }.get(instruction, "поисковые фразы")
+        }.get(instruction, "отбор статей" if instruction.startswith("Отбери") else "анализ текста")
         label = f"LM Studio · {stage} · local.chat_url"
         result = self.post(
             self.chat,
@@ -86,7 +90,7 @@ class LocalAI:
                 ],
             ),
             label,
-            300,
+            limit("chat_timeout"),
         )
         try:
             raw = result["choices"][0]["message"]["content"].strip()
@@ -103,7 +107,9 @@ class LocalAI:
         payload = dict(
             model=self.model, temperature=0, messages=messages, tools=tools, tool_choice="auto"
         )
-        result = self.post(self.chat, payload, "LM Studio · выбор инструментов", 300)
+        result = self.post(
+            self.chat, payload, "LM Studio · выбор инструментов", limit("chat_timeout")
+        )
         try:
             return result["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as exc:

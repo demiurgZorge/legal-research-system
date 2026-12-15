@@ -1,3 +1,4 @@
+from ..jobs.context import limit
 from collections import Counter
 
 
@@ -18,4 +19,4 @@ def rank(groups):
                     best[key]["score"],
                 ):
                     best[key] = hit
-    return [best[k] for k, _ in votes.most_common(40)]
+    return [best[k] for k, _ in votes.most_common(limit("candidates"))]
