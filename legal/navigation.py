@@ -112,6 +112,18 @@ class Navigation:
         self.index = index
         self.article_catalogs = {}
 
+    def titles(self, ids):
+        """Заголовки статей одним запросом, включая статьи для вложенных пунктов."""
+        keys = set()
+        for node_id in ids:
+            key = ':'.join(node_id.split(':')[:2])
+            if ':art-' in key and key.split(':')[0] in SOURCES:
+                keys.add(key)
+        if not keys:
+            return {}
+        rows = self.graph.execute_query(cypher.BY_NUMBER, {'article_ids': sorted(keys)})
+        return {row['id']: row['title'] for row in rows if row['title'] != row['id']}
+
     def _graph_node(self, node_id: str, source: LegalSource | None = None) -> dict[str, Any] | None:
         """Получить узел, его путь и текстовые части по профилю источника.
 

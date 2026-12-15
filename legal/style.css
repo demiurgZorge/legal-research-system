@@ -16,3 +16,21 @@ dialog{width:min(800px,85vw);border:0;border-radius:12px;padding:25px;color:inhe
 dialog::backdrop{background:#112b2b70}#close{float:right;position:sticky;top:0}
 #status{color:#805321}#downloads{margin:10px 0}
 @media(max-width:600px){main,header,section{padding:12px}h1{margin:15px 0}nav button{padding:8px}}
+/* Структура документа и чтение */
+.branch > div {margin-inline-start:clamp(12px, 2vw, 28px)}
+.branch {padding-block:2px}
+.line,.article-link,.parts {
+  border:0;background:transparent;padding:5px 0;text-align:left;
+  overflow-wrap:anywhere;max-width:100%;color:inherit;
+}
+.line:hover,.article-link:hover,.parts:hover {text-decoration:underline;text-underline-offset:4px}
+#output > .branch > .line {font-weight:600;color:var(--accent,currentColor)}
+.parts {margin-left:14px;font-size:.88em;color:var(--muted,#506b66)}
+.article-link {display:block;font-weight:550;line-height:1.45}
+.article-link small {display:block;font-weight:400;margin-top:2px}
+#reader h2 {margin:0 95px 8px 0;line-height:1.25;overflow-wrap:anywhere}
+#reader pre,details pre,#output > pre {line-height:1.7;max-width:78ch}
+.scroll {overflow-x:auto;margin-block:12px}
+table {width:100%;border-collapse:collapse}
+td {padding:9px 12px;border:1px solid var(--edge,#c9d4ce);vertical-align:top;white-space:pre-line}
+tr:nth-child(even) {background:var(--panel,#fff)}

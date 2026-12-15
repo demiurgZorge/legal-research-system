@@ -91,7 +91,7 @@ class Archive:
         return hits
 
     def read(self, article):
-        rows = self.db.execute("""SELECT s.id,s.point,s.original FROM active x
+        rows = self.db.execute("""SELECT s.id,s.point,s.title,s.original FROM active x
             JOIN studies s ON x.study=s.id WHERE s.article=? ORDER BY x.rowid""", (article,))
         return [dict(r) for r in rows]
 
