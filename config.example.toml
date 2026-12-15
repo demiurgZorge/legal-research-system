@@ -1,0 +1,14 @@
+[local]
+model = "local-model-id"
+chat_url = "http://127.0.0.1:1234/v1/chat/completions"
+embedding_url = "http://127.0.0.1:8001/embed"
+embedding_model = "nomic-embed-text-v1.5"
+archive = "research.sqlite"
+
+[corpus]
+enabled = false
+postgres = "dbname=agentdb host=localhost"
+uri = "bolt://localhost:7687"
+database = "neo4j"
+user = "neo4j"
+password = ""

@@ -1,0 +1,56 @@
+import json
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from threading import Thread
+import unittest
+from urllib.request import Request, urlopen
+from unittest.mock import patch
+from legal import web
+from legal.core import Archive, encode
+from legal.adapters import LocalAI
+
+
+class Stub(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+
+    def do_POST(self):
+        payload = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/embed':
+            result = {'embedding':[1.0,0.0]}
+        else:
+            task = payload['messages'][0]['content']
+            answer = (dict(summary='срок',concepts=['день']) if 'concepts' in task else
+                      dict(numbers=[1]) if 'numbers' in task else
+                      dict(claims=[dict(text='5',sources=[1])]) if 'claims' in task else dict(terms=[]))
+            result = dict(choices=[dict(message=dict(content=encode(answer)))])
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(encode(result).encode())
+
+
+class Integration(unittest.TestCase):
+    def test_roundtrip(self):
+        def start(handler):
+            server = HTTPServer(('127.0.0.1',0),handler)
+            thread = Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(thread.join)
+            self.addCleanup(server.shutdown)
+            return 'http://127.0.0.1:'+str(server.server_port)
+        url = start(Stub)
+        ai = LocalAI(dict(model='fake',embedding_model='unit',chat_url=url+'/chat',embedding_url=url+'/embed'))
+        import sqlite3
+        connection = sqlite3.connect(':memory:',check_same_thread=False)
+        self.addCleanup(connection.close)
+        with patch('legal.core.sqlite3.connect',return_value=connection):
+            store = Archive(':memory:')
+        base = start(web.handler_for(store,ai,None))
+        def post(route,**kwargs):
+            req = Request(base+'/'+route,data=encode(kwargs).encode(),headers={
+                'Origin':'http://127.0.0.1:8080','Content-Type':'application/json'})
+            with urlopen(req,timeout=4) as response:
+                return json.load(response)
+        self.assertIn('study',post('study',point='x',article='x',title='X',text='5 дней'))
+        self.assertEqual(post('ask',question='срок?')['status'],'draft')
+        self.assertEqual(post('history')[0]['evidence'][0]['original'],'5 дней')

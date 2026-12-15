@@ -1,0 +1,50 @@
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+import json
+from .core import encode, investigate
+
+
+def handler_for(store, ai, corpus):
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, status, value, mime='application/json'):
+            body = value.encode()
+            self.send_response(status)
+            self.send_header('Content-Type', mime+'; charset=utf-8')
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path != '/':
+                return self.send_error(404)
+            self.reply(200, Path(__file__).with_name('index.html').read_text(encoding='utf8'), 'text/html')
+
+        def do_POST(self):
+            if (self.headers.get('Origin') != 'http://127.0.0.1:8080' or
+                    self.headers.get_content_type() != 'application/json'):
+                return self.send_error(403)
+            try:
+                size = int(self.headers.get('Content-Length',0))
+                if not 0 < size <= 100000:
+                    return self.send_error(413)
+                item = json.loads(self.rfile.read(size))
+                dialog = item.get('dialog','default')
+                if self.path == '/ask':
+                    result = investigate(store,ai,item['question'],dialog,corpus)
+                elif self.path == '/history':
+                    result = store.history(dialog)
+                elif self.path == '/study':
+                    result = {'study':store.study(item,ai)}
+                else:
+                    return self.send_error(404)
+                self.reply(200,encode(result))
+            except Exception as exc:
+                self.reply(500,encode({'error':type(exc).__name__}))
+
+    return Handler
+
+
+def serve(store, ai, corpus):
+    with HTTPServer(('127.0.0.1',8080),handler_for(store, ai, corpus)) as server:
+        server.serve_forever()

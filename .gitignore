@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+config.toml
+data/
+*.db*
+*.sqlite*
+*.log
+*.dump
+*.pem
+*.key
+node_modules/
+dist/
+.idea/
