@@ -1,3 +1,4 @@
+from .documents.api import CaseAPI
 from .sources import SOURCES
 from .pipeline import Csv, Extract, IndexWriter, prepare
 from .agent.runner import ResearchAgent
@@ -14,6 +15,8 @@ class Service:
 
     def handle(self, path, data):
         dialog = data.get("dialog", "default")
+        if path.startswith("/case/"):
+            return CaseAPI(self.store.documents, self.ai).handle(path, dialog, data)
         if path == "/info":
             return dict(
                 sources={k: v.name for k, v in SOURCES.items()},

@@ -24,7 +24,12 @@ class Conclusion:
         if not evidence:
             status = "no_evidence" if state["candidates"] else "no_candidates"
             return dict(status=status, claims=[], unknowns=state["facts"].get("unknowns", []))
-        fragments = [[i, e["point"], e["original"]] for i, e in enumerate(evidence, 1)]
+        fragments = [
+            [i, e["point"], e["title"], e["original"]]
+            if e["article"].startswith("case:")
+            else [i, e["point"], e["original"]]
+            for i, e in enumerate(evidence, 1)
+        ]
         payload = dict(
             **state["request"], fragments=fragments, research_note=state["note"], stop=state["stop"]
         )

@@ -42,3 +42,19 @@ class Rows(Appendix):
 class Table(Input):
     table_id: int = Field(gt=0)
     start_row: int = Field(default=0, ge=0)
+
+
+class FileList(Input):
+    offset: int = Field(default=0, ge=0, le=1000000)
+
+
+class Document(Input):
+    document_id: int = Field(gt=0)
+
+
+class ReadDocument(Document):
+    start: int = Field(default=1, ge=1, le=50000)
+
+
+class FileSearch(Query, FileList):
+    document_id: int | None = Field(default=None, gt=0)

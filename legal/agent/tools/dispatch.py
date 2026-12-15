@@ -1,6 +1,8 @@
 """Разрешённые операции чтения. Ограничения области проверяются до обращения к БД."""
 
+from ...documents.navigation import Navigation
 from ...retrieval.ranking import rank
+from .catalog import DOCUMENTS
 from .evidence import read_source, table_sources
 
 
@@ -9,6 +11,8 @@ class Dispatcher:
         self.store, self.ai, self.corpus = store, ai, corpus
 
     def execute(self, name, args, state):
+        if name in DOCUMENTS:
+            return Navigation(self.store.documents).execute(name, args, state["dialog"])
         codes = state["scope"]
         source = args.get("source_id") or state["code"]
         if source and source not in codes:

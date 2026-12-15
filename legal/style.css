@@ -75,3 +75,9 @@ nav button.active:hover {color:var(--bg)}
 table {width:100%;border-collapse:collapse}
 td {padding:9px 12px;border:1px solid var(--edge,#c9d4ce);vertical-align:top;white-space:pre-line}
 tr:nth-child(even) {background:var(--panel,#fff)}
+
+#casebar[hidden] {display:none}
+#casebar {margin-bottom:14px}
+#documents form {margin-bottom:18px}
+#documents input {min-width:0;max-width:100%}
+#output article pre {white-space:pre-wrap;overflow-wrap:anywhere}

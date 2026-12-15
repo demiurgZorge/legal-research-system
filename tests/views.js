@@ -50,3 +50,16 @@ async function test(){
   }
 }
 test().catch(err=>{console.error(err);process.exitCode=1})
+
+const cards=new Element('section')
+const caseUI=vm.runInNewContext(fs.readFileSync('legal/documents.js','utf8')+'\n;({renderCase})',{
+  out:cards,$:()=>({value:'Договоры'}),add(root,tag,text=''){
+    const node=new Element(tag)
+    node.textContent=text
+    node.setAttribute=()=>{}
+    root.append(node)
+    return node
+  }
+})
+caseUI.renderCase({summary:'Спор об оплате',files:[{name:'Иск.docx',total:7,summary:'Взыскание долга'}]})
+assert.match(cards.text(),/Спор об оплате.*Иск.docx.*Взыскание долга.*Читать с фрагмента/s)

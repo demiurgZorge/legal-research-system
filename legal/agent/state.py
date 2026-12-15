@@ -2,6 +2,8 @@ from typing import TypedDict
 
 
 class ResearchState(TypedDict, total=False):
+    dialog: str
+    materials: dict
     request: dict
     code: str | None
     scope: list[str]

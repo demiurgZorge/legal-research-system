@@ -105,9 +105,10 @@ class Integration(unittest.TestCase):
             with urlopen(req, timeout=4) as response:
                 return json.load(response)
 
-        for route in ("/", "/style.css", "/app.js"):
+        for route in ("/", "/style.css", "/app.js", "/documents.js"):
             with urlopen(base + route) as response:
                 self.assertEqual(response.status, 200)
+        self.assertEqual(post("case/list", dialog="Новое дело")["files"], [])
         self.assertEqual(len(post("info")["sources"]), 10)
         self.assertEqual(post("titles", ids=["tk:art-1:p-1", "tk:art-1"]), {"tk:art-1": "Срок"})
         self.assertEqual(post("check-embedding")["dimension"], 2)

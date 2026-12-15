@@ -19,7 +19,7 @@ def handler_for(store, ai, corpus, allow_import=False):
             self.wfile.write(body)
 
         def do_GET(self):
-            if self.path in ('/app.js','/style.css'):
+            if self.path in ('/app.js','/documents.js','/style.css'):
                 mime = 'text/javascript' if self.path.endswith('js') else 'text/css'
                 return self.reply(200,Path(__file__).with_name(self.path[1:]).read_text(encoding='utf8'),mime)
             if self.path != '/':

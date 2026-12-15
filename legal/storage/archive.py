@@ -1,6 +1,7 @@
 import json
 import sqlite3
 
+from ..documents.repository import Documents
 from ..agent.prompts import METHOD
 from ..values import cosine, digest, encode, now
 
@@ -11,6 +12,7 @@ class Archive:
     def __init__(self, path):
         self.db = sqlite3.connect(path, timeout=15)
         self.db.row_factory = sqlite3.Row
+        self.documents = Documents(self.db)
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS studies(
             id TEXT PRIMARY KEY, point TEXT, article TEXT, title TEXT,

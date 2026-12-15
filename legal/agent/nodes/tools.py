@@ -42,7 +42,7 @@ class Tools:
             return {"status": "error", "error": type(exc).__name__}, []
 
     def __call__(self, state):
-        allowed = catalog(self.corpus, state["scope"])
+        allowed = catalog(self.corpus, state["scope"],state.get("materials"))
         seen, events, responses = set(state["seen"]), [], []
         sources = state["evidence"]
         for i, call in enumerate(state["pending"]):

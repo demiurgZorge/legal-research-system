@@ -1,3 +1,4 @@
+from ..documents.navigation import preview
 from ..corpus import scope
 from .graph import build_graph
 
@@ -13,9 +14,12 @@ class ResearchAgent:
         if not question.strip():
             raise ValueError("Пустой вопрос")
         history = [[r["question"], r["claims"]] for r in self.store.history(dialog, 3)]
+        outline = self.store.documents.outline(dialog)
         state = self.graph.invoke(
             dict(
                 request=dict(question=question, history=history),
+                dialog=dialog,
+                materials=preview(outline) if outline["files"] else {},
                 code=code,
                 scope=scope(code),
                 steps=0,

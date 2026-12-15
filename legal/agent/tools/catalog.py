@@ -37,8 +37,25 @@ TAX = {
 }
 
 
-def catalog(external, scope):
+DOCUMENTS = {
+    "list_documents": Tool(
+        "Оглавление дела и обзор. По 6 документов начиная с offset", fields.FileList
+    ),
+    "get_document_summary": Tool("Сохранённое резюме документа", fields.Document),
+    "search_in_document": Tool(
+        "Поиск подстроки в деле или файле, по 3 результата с offset. num — номер фрагмента",
+        fields.FileSearch,
+    ),
+    "read_document": Tool(
+        "Чтение 3 фрагментов от start (номер num, начиная с 1) для цитирования", fields.ReadDocument
+    ),
+}
+
+
+def catalog(external, scope, materials=False):
     tools = dict(LOCAL)
+    if materials:
+        tools.update(DOCUMENTS)
     if external is not None:
         tools.update(CORPUS)
         if "nk" in scope:

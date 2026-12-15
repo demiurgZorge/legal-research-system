@@ -30,13 +30,16 @@ function selectTab(b){
   tab=b.dataset.tab
   document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('active',n===b))
   $('heading').textContent=b.textContent
-  for(const id of ['chat','graph','csv'])$(id).hidden=tab!==id
+  for(const id of ['chat','graph','csv','documents'])$(id).hidden=tab!==id
   $('search').hidden=!['find','concepts','summaries'].includes(tab)
   $('stats').hidden=tab==='find'
   $('query').placeholder=tab==='find'?'Номер статьи или слова из названия':'Фраза для семантического поиска'
-  $('code').hidden=tab==='csv'
+  $('code').hidden=['csv','documents'].includes(tab)
+  $('casebar').hidden=!['chat','documents'].includes(tab)
+  $('history').hidden=tab!=='chat'
   out.replaceChildren()
   $('status').textContent=''
+  if(tab==='documents')showCase()
 }
 function tool(name,args){return post('tool',{tool:name,args})}
 const titles=new Map()
@@ -120,8 +123,8 @@ function showReport(r){
     const d=add(card,'details')
     const hint=e.title||r.candidates.find(h=>h.article===e.article)?.title
     add(d,'summary','['+(i+1)+'] '+title(e.article,hint))
-    add(d,'small',[sourceName(e.article),e.article,e.point!==e.article?e.point:''].filter(Boolean).join(' · '))
-    add(d,'pre',cleanText(e.original))
+    if(!e.article.startsWith('case:'))add(d,'small',[sourceName(e.article),e.article,e.point!==e.article?e.point:''].filter(Boolean).join(' · '))
+    add(d,'pre',e.article.startsWith('case:')?e.original:cleanText(e.original))
   })
   showActivity(card,r)
   const d=add(card,'details')
@@ -355,7 +358,7 @@ $('history').onclick=()=>run(async()=>{
   await reportTitles(reports)
   for(const r of reports)showReport(r)
 })
-$('dialog').oninput=()=>out.replaceChildren()
+$('dialog').oninput=()=>{out.replaceChildren();$('materials').value='';$('phrase').value=''}
 $('tool').onchange=()=>{$('term').hidden=$('tool').value!=='search_appendix_rows'}
 $('file').onchange=$('kind').onchange=()=>{checked=null;updateSave()}
 $('preview').onclick=()=>run(preview)
