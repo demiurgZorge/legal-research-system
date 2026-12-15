@@ -175,3 +175,17 @@ run(async()=>{
   $('mode').textContent=info.connected?'Корпус включён · 10 кодексов':'Локальный архив · корпус выключен'
   $('policy').textContent=info.writable?'Запись доступна после проверки файла.':'Запись выключена · corpus.allow_import = false'
 })
+
+function applyTheme(value) {
+  document.documentElement.dataset.theme = value
+}
+const themePicker = $('theme')
+try {
+  const saved = localStorage.getItem('legal.theme')
+  if (Array.from(themePicker.options).some(o => o.value === saved)) themePicker.value = saved
+} catch {}
+applyTheme(themePicker.value)
+themePicker.onchange = () => {
+  applyTheme(themePicker.value)
+  try { localStorage.setItem('legal.theme', themePicker.value) } catch {}
+}
