@@ -2,6 +2,7 @@ import json
 import sqlite3
 
 from ..agent.prompts import METHOD
+from ..context.manager import ContextManager
 from ..documents.repository import Documents
 from ..drafts.repository import Drafts
 from ..jobs.context import committing
@@ -62,7 +63,9 @@ class Archive:
         key = digest([point, article, title, original, METHOD, ai.model, ai.space])
         cached = self.db.execute("SELECT 1 FROM studies WHERE id=?", (key,)).fetchone()
         if not cached:
-            result = ai.json(METHOD, dict(title=title, text=original))
+            result, _ = ContextManager(ai).json(
+                "Исследование текста", METHOD, dict(title=title, text=original)
+            )
             summary, concepts = result["summary"], result["concepts"]
             if (
                 not isinstance(summary, str)

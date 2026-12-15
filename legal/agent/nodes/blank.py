@@ -2,6 +2,7 @@
 
 import re
 
+from ...context.monitor import local_step
 from ...drafts.blank import BlankDraft
 
 COMMAND = re.compile(
@@ -32,6 +33,7 @@ def blank_filename(question):
 def create_blank(state):
     spec = BlankDraft(filename=state["blank_filename"])
     result = state["batch"].create("create_blank_draft", spec)
+    local_step('Создание пустого файла',spec.model_dump(),result)
     event = dict(
         tool="create_blank_draft", args=spec.model_dump(), status=result["status"], output=result
     )

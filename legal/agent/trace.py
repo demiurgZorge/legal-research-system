@@ -1,6 +1,7 @@
 from functools import wraps
 from time import perf_counter
 
+from ..context.monitor import local_step
 from ..jobs.context import checkpoint
 from .activity import LABELS, NAMES
 
@@ -27,6 +28,8 @@ def traced(stage, node):
             )
         else:
             checkpoint()
+        if stage in ("retrieve", "read", "tools"):
+            local_step(NAMES[stage], dict(round=state["steps"]), dict(events=events))
         elapsed = round((perf_counter() - started) * 1000)
         event = dict(stage=stage, ms=elapsed, events=events)
         return dict(result, trace=[*state["trace"], event])

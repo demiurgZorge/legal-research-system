@@ -3,7 +3,13 @@ function fillSettings(panel){
   initialLimits=panel.defaults
   const root=$('fields')
   root.replaceChildren()
+  let grouped=false
   for(const [name,field] of Object.entries(panel.fields)){
+    if(field.context && !grouped){
+      add(root,'h2','Контекст и субагенты')
+      add(root,'small','Размер окна укажите по настройкам LM Studio. Резерв ответа и запас на шаблон вычитаются из него.')
+      grouped=true
+    }
     const row=add(root,'label')
     const text=add(row,'span',field.title)
     add(text,'small',field.help+' От '+field.low+' до '+field.high+'.')

@@ -4,12 +4,13 @@ import json
 
 from ..values import encode
 from .context import Cancelled
+from .limits import DEFAULTS
 
 
 class Control:
     def __init__(self, db, job):
         self.db, self.id = db, job["id"]
-        self.limits = json.loads(job["limits"])
+        self.limits = {**DEFAULTS, **json.loads(job["limits"])}
         self.progress = {}
 
     def check(self, stage, details):

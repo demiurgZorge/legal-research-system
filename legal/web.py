@@ -37,6 +37,7 @@ def handler_for(store, ai, corpus, allow_import=False, concurrent=False):
                 "/workspace.js",
                 "/preferences.js",
                 "/tasks.js",
+                "/context.js",
                 "/style.css",
                 "/workspace.css",
             ):

@@ -58,3 +58,13 @@ class ReadDocument(Document):
 
 class FileSearch(Query, FileList):
     document_id: int | None = Field(default=None, gt=0)
+
+
+class QuoteDocument(Document):
+    start: int = Field(ge=1, le=50000, description="Номер первого фрагмента")
+    count: int = Field(default=1, ge=1, le=10)
+
+
+class Trace(Input):
+    start_id: str = Field(max_length=80)
+    end_id: str = Field(max_length=80)

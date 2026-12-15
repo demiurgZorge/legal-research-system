@@ -1,3 +1,4 @@
+from ...context.manager import ContextManager
 from ...jobs.context import limit
 from ...values import numbers
 from ..prompts import selection_prompt
@@ -18,11 +19,13 @@ class Overview:
         ]
         payload = dict(**state["request"], menu=menu)
         size = limit("reading")
-        result = self.ai.json(selection_prompt(size), payload)
-        chosen = numbers(result.get("numbers", []), len(menu))[:size]
+        result, packed = ContextManager(self.ai).json(
+            "Обзор статей", selection_prompt(size), payload
+        )
+        chosen = numbers(result.get("numbers", []), len(packed.data["menu"]))[:size]
         return dict(
             selected=[pool[i - 1]["article"] for i in chosen],
-            _events=[dict(input=payload, output=result)],
+            _events=[dict(input=packed.data, output=result)],
         )
 
 

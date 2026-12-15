@@ -90,6 +90,10 @@ class ExistingCorpus:
         self.index = Index(settings, ai)
         self.nav = Navigation(Graph(settings), self.index)
 
+    def article_links(self, node_id):
+        from .cypher import ARTICLE_LINKS
+        return self.nav.graph.execute_query(ARTICLE_LINKS, {"id": node_id})
+
     def call(self, name, args):
         if name in ('get_toc','list_children','get_node','get_text','get_references','find_articles'):
             return json.loads(getattr(self.nav,name)(**args))

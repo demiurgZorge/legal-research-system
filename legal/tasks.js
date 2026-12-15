@@ -41,6 +41,9 @@ function drawTask(job){
   const jump=add(card,'button',job.title)
   jump.className='jump'
   jump.onclick=()=>openTask(job)
+  const inspect=add(card,'button','Контекст')
+  inspect.className='inspect-context'
+  inspect.onclick=()=>{requestedJob=job.id;switchCase(job.dialog,'context')}
   const p=job.progress
   if(live(job)){
     if(job.stage)add(card,'span',job.stage)

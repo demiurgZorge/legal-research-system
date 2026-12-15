@@ -1,5 +1,6 @@
+from ..context.manager import ContextManager
+from ..jobs.context import checkpoint, committing
 from ..values import encode
-from ..jobs.context import committing, checkpoint
 
 TASK = """Составь резюме материала дела по-русски. Выдели стороны, требования, даты,
 суммы, условия и противоречия. Сохрани адреса важных фрагментов. Отличай утверждения
@@ -38,7 +39,11 @@ class Research:
             notes = []
             for index, group in enumerate(batches(items), 1):
                 checkpoint(f"Резюме · проход {level} · блок {index}")
-                text = self.ai.json(task, dict(materials=group)).get("summary")
+                text = (
+                    ContextManager(self.ai)
+                    .json(f"Резюме · проход {level} · блок {index}", task, dict(materials=group))[0]
+                    .get("summary")
+                )
                 if not isinstance(text, str) or not text.strip() or len(text) > 3000:
                     raise ValueError("Модель не вернула краткое резюме. Повторите исследование.")
                 notes.append(text.strip())

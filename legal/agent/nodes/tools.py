@@ -94,8 +94,8 @@ class Tools:
                 )
             )
             body = encode(result)
-            if len(body) > 7000:
-                result = dict(truncated=True, excerpt=body[:6800])
+            if len(body) > limit('tool_chars'):
+                result = dict(truncated=True, excerpt=body[:limit('tool_chars')-60])
             responses.append(tool_message(call["id"], result))
         stop = ""
         if all(e["status"] in ("repeated", "batch_limit") for e in events):

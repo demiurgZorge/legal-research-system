@@ -41,10 +41,16 @@ DRAFTS = {
 }
 
 LOCAL = {
+    "quote_article": Tool(
+        "Получить дословный текст статьи или пункта по точному node_id", fields.Node
+    ),
     "get_text": Tool("Прочитать статью или пункт по node_id", fields.Node),
     "search_archive": Tool("Смысловой поиск в локальном архиве", fields.Query),
 }
 CORPUS = {
+    "trace_articles": Tool(
+        "Найти цепочку исходящих отсылок от start_id до end_id, например gk:art-43", fields.Trace
+    ),
     "get_toc": Tool("Прочитать оглавление кодекса", fields.Outline),
     "list_children": Tool("Раскрыть раздел, главу или статью", fields.Node),
     "get_node": Tool("Узнать название и положение узла в кодексе", fields.Node),
@@ -62,6 +68,9 @@ TAX = {
 
 
 DOCUMENTS = {
+    "quote_document": Tool(
+        "Дословно процитировать фрагменты документа по номеру", fields.QuoteDocument
+    ),
     "list_documents": Tool(
         "Оглавление дела и обзор. По 6 документов начиная с offset", fields.FileList
     ),

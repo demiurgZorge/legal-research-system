@@ -2,6 +2,7 @@
 
 from ...documents.navigation import Navigation
 from ...retrieval.ranking import rank
+from ..specialists.service import Specialists
 from .catalog import DOCUMENTS
 from .evidence import read_source, table_sources
 
@@ -11,6 +12,10 @@ class Dispatcher:
         self.store, self.ai, self.corpus = store, ai, corpus
 
     def execute(self, name, args, state):
+        if name in ("trace_articles", "quote_article", "quote_document"):
+            return Specialists(self.store, self.corpus).execute(
+                name, args, state["scope"], state["dialog"]
+            )
         if name in DOCUMENTS:
             return Navigation(self.store.documents).execute(name, args, state["dialog"])
         codes = state["scope"]

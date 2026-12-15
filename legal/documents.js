@@ -21,7 +21,7 @@ function renderCase(data){
   for(const file of data.files){
     const card=add(out,'article')
     add(card,'h3',file.name)
-    add(card,'small','Фрагментов '+file.total+' · '+(file.model||'Без исследования'))
+    add(card,'small','Документ № '+file.id+' · фрагментов '+file.total+' · '+(file.model||'Без исследования'))
     if(file.summary)add(card,'pre',file.summary)
     const row=add(card,'div')
     row.className='row'

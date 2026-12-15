@@ -1,4 +1,4 @@
-def preview(outline, offset=0):
+def preview(outline, offset=0, size=6, chars=300):
     files = outline["files"]
     return dict(
         summary=outline["summary"],
@@ -8,9 +8,9 @@ def preview(outline, offset=0):
                 document_id=f["id"],
                 name=f["name"],
                 parts=f["total"],
-                summary=(f["summary"] or "")[:300],
+                summary=(f["summary"] or "")[:chars],
             )
-            for f in files[offset : offset + 6]
+            for f in files[offset : offset + size]
         ],
     )
 

@@ -5,9 +5,11 @@ import socket
 import urllib.request
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
+
+from .agent.prompts import ANSWER, METHOD, PICK
+from .context.monitor import record_usage
 from .jobs.context import checkpoint, limit
-from .values import encode, cosine
-from .agent.prompts import ANSWER, PICK, METHOD
+from .values import cosine, encode
 
 
 class ServiceError(RuntimeError):
@@ -37,6 +39,7 @@ def reason(error):
 class LocalAI:
     def __init__(self, settings):
         self.model = settings["model"]
+        self.tokenizer_file = settings.get("tokenizer_file")
         self.space = settings["embedding_model"]
         self.max_rounds = int(settings.get("max_rounds", 8))
         if not 1 <= self.max_rounds <= 50:
@@ -84,6 +87,7 @@ class LocalAI:
             dict(
                 model=self.model,
                 temperature=0,
+                max_tokens=limit("reserve"),
                 messages=[
                     dict(role="system", content=instruction),
                     dict(role="user", content=encode(data)),
@@ -92,6 +96,7 @@ class LocalAI:
             label,
             limit("chat_timeout"),
         )
+        record_usage(result)
         try:
             raw = result["choices"][0]["message"]["content"].strip()
             value = json.loads(raw.removeprefix("```json").removesuffix("```").strip())
@@ -105,11 +110,17 @@ class LocalAI:
 
     def decide(self, messages, tools):
         payload = dict(
-            model=self.model, temperature=0, messages=messages, tools=tools, tool_choice="auto"
+            model=self.model,
+            temperature=0,
+            max_tokens=limit("reserve"),
+            messages=messages,
+            tools=tools,
+            tool_choice="auto",
         )
         result = self.post(
             self.chat, payload, "LM Studio · выбор инструментов", limit("chat_timeout")
         )
+        record_usage(result)
         try:
             return result["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as exc:

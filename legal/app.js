@@ -43,17 +43,18 @@ function selectTab(b){
   tab=b.dataset.tab
   document.querySelectorAll('nav button').forEach(n=>n.classList.toggle('active',n===b))
   $('heading').textContent=b.textContent
-  for(const id of ['chat','graph','csv','documents','settings'])$(id).hidden=tab!==id
+  for(const id of ['chat','graph','csv','documents','settings','context'])$(id).hidden=tab!==id
   $('search').hidden=!['find','concepts','summaries'].includes(tab)
   $('stats').hidden=tab==='find'
   $('query').placeholder=tab==='find'?'Номер статьи или слова из названия':'Фраза для семантического поиска'
-  $('code').hidden=['csv','documents','settings'].includes(tab)
-  $('casebar').hidden=!['chat','documents'].includes(tab)
+  $('code').hidden=['csv','documents','settings','context'].includes(tab)
+  $('casebar').hidden=!['chat','documents','context'].includes(tab)
   $('history').hidden=tab!=='chat'
   out.replaceChildren()
   $('status').textContent=''
   if(tab==='documents')showCase()
   if(tab==='settings')loadSettings()
+  if(tab==='context')openContext()
   if(tab==='chat')historyView()
 }
 function tool(name,args){return post('tool',{tool:name,args})}
@@ -108,8 +109,25 @@ function article(root,id,hint,showId=true){
   if(showId)add(b,'small',id)
   b.onclick=()=>openArticle(id,hint)
 }
+function showSpecialist(card,r){
+  add(card,'small','№ '+r.id+' · Локально · без LLM')
+  add(card,'h3',r.question)
+  const result=r.special_result
+  if(result.message)add(card,'p',result.message)
+  if(result.path){
+    add(card,'strong','Цепочка отсылок')
+    for(const [i,id] of result.path.entries()){
+      if(i)add(card,'small','↓ '+result.edges[i-1].source_id+' → '+result.edges[i-1].target_id)
+      article(card,id)
+    }
+  }
+  for(const e of r.evidence){
+    caption(card,e.article,e.title)
+    add(card,'pre',e.article.startsWith('case:')?e.original:cleanText(e.original))
+  }
+}
 function reportTitles(reports){
-  return loadTitles(reports.flatMap(r=>[...r.evidence,...r.candidates].map(x=>x.article)))
+  return loadTitles(reports.flatMap(r=>[...r.evidence,...r.candidates].map(x=>x.article).concat(r.special_result?.path||[])))
 }
 function showActivity(card,r){
   if(!r.activity)return
@@ -132,6 +150,10 @@ function showReport(r){
   if(out.querySelector?.('[data-report="'+r.id+'"]'))return
   const card=add(out,'article')
   card.setAttribute?.('data-report',r.id)
+  if(r.status==='specialist'){
+    showSpecialist(card,r)
+    return
+  }
   if(r.status==='blank_file'){
     add(card,'small','№ '+r.id+' · Создан пустой файл')
     add(card,'h3',r.question)

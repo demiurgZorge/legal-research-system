@@ -142,3 +142,10 @@ RETURN node.id AS id,
        node.content AS content,
        coalesce(node.name, node.title, node.id) AS title
 """
+
+ARTICLE_LINKS = """
+MATCH (article:Node {id: $id})-[:CONTAINS*0..8]->(a:Node)-[:REFERENCES]->(b:Node)
+WHERE b.id CONTAINS ':art-'
+RETURN DISTINCT a.id AS source_id, b.id AS target_id
+ORDER BY target_id, source_id LIMIT 200
+"""

@@ -1,3 +1,4 @@
+from ...context.manager import ContextManager
 from ...values import numbers
 from ..prompts import ANSWER
 
@@ -37,11 +38,15 @@ class Conclusion:
         payload = dict(
             **state["request"], fragments=fragments, research_note=state["note"], stop=state["stop"]
         )
-        answer = self.ai.json(ANSWER, payload)
-        claims = list(verified_claims(answer, len(fragments)))
+        answer, packed = ContextManager(self.ai).json("Заключение", ANSWER, payload)
+        claims = list(verified_claims(answer, len(packed.data["fragments"])))
+        unknowns = answer.get("unknowns") or []
+        unknowns = list(unknowns) if isinstance(unknowns, list) else [str(unknowns)]
+        if packed.cuts:
+            unknowns.append("Контекст заключения сокращён. " + " · ".join(packed.cuts))
         return dict(
             claims=claims,
-            unknowns=answer.get("unknowns", []),
+            unknowns=unknowns,
             status="draft" if claims else "no_supported_claims",
-            _events=[dict(input=payload, output=answer)],
+            _events=[dict(input=packed.data, output=answer)],
         )

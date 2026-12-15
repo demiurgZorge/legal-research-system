@@ -4,6 +4,7 @@ from ..drafts.batch import DraftBatch
 from ..jobs.context import limit as setting
 from .graph import build_graph
 from .nodes.blank import blank_filename
+from .specialists.commands import direct
 
 
 class ResearchAgent:
@@ -17,21 +18,28 @@ class ResearchAgent:
         if not question.strip():
             raise ValueError("Пустой вопрос")
         filename = blank_filename(question)
+        special = direct(question, code) if not filename else None
+        local = bool(filename or special)
         history = (
             []
-            if filename
+            if local
             else [
                 [r["question"], r["claims"]] for r in self.store.history(dialog, setting("history"))
             ]
         )
-        outline = {"files": []} if filename else self.store.documents.outline(dialog)
+        outline = {"files": []} if local else self.store.documents.outline(dialog)
         state = self.graph.invoke(
             dict(
                 request=dict(question=question, history=history),
                 dialog=dialog,
                 batch=DraftBatch(),
                 blank_filename=filename,
-                materials=preview(outline) if outline["files"] else {},
+                special=special,
+                materials=preview(
+                    outline, size=setting("documents"), chars=setting("summary_chars")
+                )
+                if outline["files"]
+                else {},
                 code=code,
                 scope=scope(code),
                 steps=0,
@@ -58,6 +66,8 @@ class ResearchAgent:
             "trace",
         )
         report = {k: state[k] for k in keys}
+        if special:
+            report["special_result"] = state["special_result"]
         report.update(
             max_rounds=self.limit, question=question, model=self.ai.model, space=self.ai.space
         )

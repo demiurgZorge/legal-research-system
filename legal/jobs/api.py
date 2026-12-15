@@ -13,6 +13,10 @@ class Workspace:
         self.settings = Settings(store.db, ai)
 
     def handle(self, path, data):
+        if path == "/context":
+            from ..context.monitor import read
+
+            return read(self.store.db, data)
         if path == "/settings":
             return self.settings.save(data["values"]) if "values" in data else self.settings.panel()
         if path == "/jobs":

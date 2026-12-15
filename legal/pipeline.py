@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import unicodedata
+from .context.manager import ContextManager
 from .values import encode
 from .agent.prompts import METHOD
 from .sources import source_from_node_id
@@ -56,7 +57,7 @@ class Extract:
             raise ValueError('Нет исходного текста')
         meta = self.corpus.call('get_node',dict(node_id=article)).get('node',{})
         title = meta.get('name') or article
-        result = self.ai.json(METHOD,dict(title=title,text=data['text']))
+        result,_ = ContextManager(self.ai).json('Создание CSV',METHOD,dict(title=title,text=data['text']))
         if not isinstance(result['concepts'],list) or not isinstance(result['summary'],str):
             raise ValueError('Ответ модели не соответствует формату')
         return dict(concepts=[dict(concept=c,node_id=article) for c in result['concepts']

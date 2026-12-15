@@ -36,3 +36,7 @@ def committing():
     control = _active.get()
     if control:
         control.commit()
+
+
+def current_job():
+    return _active.get()

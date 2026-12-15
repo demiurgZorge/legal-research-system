@@ -1,5 +1,6 @@
 import json
 
+from ..context.monitor import install as install_monitor
 from ..values import digest, encode, now
 
 KINDS = {
@@ -13,6 +14,7 @@ ACTIVE = "('queued','running','stopping','saving')"
 
 
 def install(db):
+    install_monitor(db)
     db.executescript(f"""
     CREATE TABLE IF NOT EXISTS workspace_settings(id INTEGER PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS workspace_cases(dialog TEXT PRIMARY KEY);

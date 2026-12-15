@@ -3,6 +3,7 @@
 import json
 
 NAMES = {
+    "special":"Узкая задача",
     "blank": "Создание пустого файла",
     "prepare": "Разбор вопроса",
     "retrieve": "Поиск кандидатов",
@@ -13,6 +14,10 @@ NAMES = {
     "conclusion": "Проверка ссылок и ответ",
 }
 LABELS = {
+    "quote_article":"Цитирование нормы",
+    "quote_document":"Цитирование документа",
+    "trace_articles":"Поиск цепочки отсылок",
+    "clarify":"Уточнение кодекса",
     "create_blank_draft": "Пустой файл",
     "create_txt_draft": "Черновик TXT",
     "create_word_draft": "Черновик Word",
