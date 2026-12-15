@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 from .core import encode
 from .service import Service
+from .adapters import ServiceError
 
 
 def handler_for(store, ai, corpus, allow_import=False):
@@ -36,6 +37,8 @@ def handler_for(store, ai, corpus, allow_import=False):
                 item = json.loads(self.rfile.read(size))
                 result = service.handle(self.path,item)
                 self.reply(200,encode(result))
+            except ServiceError as exc:
+                self.reply(502,encode({'error':str(exc)}))
             except ValueError as exc:
                 self.reply(400,encode({'error':str(exc)[:200]}))
             except Exception as exc:

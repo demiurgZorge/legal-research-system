@@ -9,10 +9,9 @@ def read(path):
 
 def load(path='config.toml'):
     cfg = read(path)
-    if 'memory' in cfg:
-        return convert(cfg)
-    if cfg.get('legacy_file'):
-        inherited = convert(read(Path(path).parent / cfg['legacy_file']))
+    if 'memory' in cfg or cfg.get('legacy_file'):
+        source = cfg if 'memory' in cfg else read(Path(path).parent / cfg['legacy_file'])
+        inherited = convert(source)
         for section in ('local','corpus'):
             inherited[section].update(cfg.get(section,{}))
         return inherited

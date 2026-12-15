@@ -63,6 +63,7 @@ class Integration(unittest.TestCase):
             with urlopen(base+route) as response:
                 self.assertEqual(response.status,200)
         self.assertEqual(len(post('info')['sources']),10)
+        self.assertEqual(post('check-embedding')['dimension'],2)
         self.assertEqual(post('preview',kind='concepts',csv='concept,node_id\nсрок,tk:art-1')['unique'],1)
         for name in ('concepts','summaries'):
             self.assertTrue(post('tool',tool=name,args=dict(query='срок',source_id='tk')))

@@ -15,6 +15,9 @@ class Service:
         if path == '/info':
             return dict(sources={k:v.name for k,v in SOURCES.items()},
                         connected=self.corpus is not None, writable=self.allow_import)
+        if path == '/check-embedding':
+            vector = self.ai.vector('ставка рефинансирования')
+            return dict(dimension=len(vector))
         if path == '/ask':
             return investigate(self.store,self.ai,data['question'],dialog,self.corpus,data.get('code'))
         if path == '/history':

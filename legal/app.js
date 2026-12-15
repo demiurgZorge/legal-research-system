@@ -119,6 +119,10 @@ async function preview(){
   if(result.unique)checked=data
 }
 function bind(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(fn)}}
+$('probe').onclick=()=>run(async()=>{
+  const r=await post('check-embedding')
+  add(out,'p','Сервис эмбеддингов ответил. Размерность вектора · '+r.dimension)
+},false)
 bind('lookup',search)
 bind('generate',generate)
 bind('inspect',inspect)
