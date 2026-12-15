@@ -3,6 +3,7 @@ import json
 from .core import encode
 from .sources import SOURCES, get_source
 from .navigation import Navigation
+from .diagnostics import inspect_index
 
 
 class Graph:
@@ -39,20 +40,20 @@ class Index:
         return {r['id']: r for r in self.rows(
             'SELECT id,text,path FROM gk_articles WHERE id=ANY(%s)', ids)}
 
-    def concepts(self, vector, codes, limit=15):
+    def concepts(self, vector, codes, limit=15, *, model=None):
         return self.rows("""
             SELECT id AS concept_id,code_id,concept,article_ids,embedding <=> %s::vector AS distance
             FROM legal_concept_embeddings WHERE code_id=ANY(%s) AND embedding_model=%s
-            ORDER BY distance,id LIMIT %s""", encode(vector), codes, self.ai.space, limit)
+            ORDER BY distance,id LIMIT %s""", encode(vector), codes, self.ai.space if model is None else model, limit)
 
-    def summaries(self, vector, codes, limit=50):
+    def summaries(self, vector, codes, limit=50, *, model=None):
         return self.rows("""
             SELECT * FROM (SELECT DISTINCT ON(article_id)
                 article_id,article_title,point_id,summary,embedding <=> %s::vector AS distance
                 FROM legal_normative_summary_embeddings
                 WHERE source_id=ANY(%s) AND embedding_model=%s
                 ORDER BY article_id,distance,point_id) AS best
-            ORDER BY distance,article_id LIMIT %s""", encode(vector), codes, self.ai.space, limit)
+            ORDER BY distance,article_id LIMIT %s""", encode(vector), codes, self.ai.space if model is None else model, limit)
 
     def concept_articles(self, concept_id, source_id):
         return self.rows("""SELECT id AS concept_id,code_id,concept,article_ids
@@ -96,11 +97,20 @@ class ExistingCorpus:
             return self.index.appendix(name,args)
         if name == 'get_concept_articles':
             return self.index.concept_articles(**args)
+        if name == 'index_info':
+            return inspect_index(self.index, args['kind'], scope(args.get('source_id')))
         if name not in ('concepts','summaries'):
             raise ValueError('Неизвестный инструмент')
         codes = scope(args.get('source_id'))
         v = self.index.ai.vector(args['query'])
-        return getattr(self.index,name)(v,codes)
+        model = args.get('model')
+        if model is not None:
+            # Только разовый ручной поиск. Настройки чата и записи не меняются.
+            report = inspect_index(self.index, name, codes, len(v))
+            if not any(r['model']==model and r['code'] in codes and r['dim']==len(v)
+                       for r in report['groups']):
+                raise ValueError('Нет такой метки с подходящей размерностью')
+        return getattr(self.index,name)(v,codes,model=model)
 
     def retrieve(self, vector, space, code=None):
         codes = scope(code)

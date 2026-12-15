@@ -37,6 +37,7 @@ function selectTab(b){
   $('heading').textContent=b.textContent
   for(const id of ['chat','graph','csv'])$(id).hidden=tab!==id
   $('search').hidden=!['find','concepts','summaries'].includes(tab)
+  $('stats').hidden=tab==='find'
   $('query').placeholder=tab==='find'?'Номер статьи или слова из названия':'Фраза для семантического поиска'
   $('code').hidden=tab==='csv'
   out.replaceChildren()
@@ -62,11 +63,35 @@ function showReport(r){
   r.evidence.forEach((e,i)=>details(card,'['+(i+1)+'] '+e.point,e.original))
   details(card,'Поисковые фразы и отбор',{queries:r.queries,selected:r.selected,candidates:r.candidates})
 }
-async function search(){
+async function inspectIndex(){
+  const code=$('code').value
+  const data=await tool('index_info',{kind:tab,source_id:code})
+  const card=add(out,'article')
+  add(card,'h3',data.message)
+  add(card,'p',[data.db,data.schema,data.table].filter(Boolean).join(' · '))
+  add(card,'p','Всего '+data.total+' → по кодексам '+data.scoped+' → по метке '+JSON.stringify(data.configured)+' · '+data.matching)
+  if(data.legacy_count!=null)add(card,'p','В отдельной старой таблице gk_concepts · '+data.legacy_count)
+  const listed=new Set()
+  for(const r of data.groups){
+    add(card,'div',[r.code,JSON.stringify(r.model),r.dim+' измерений',r.n+' записей'].join(' · '))
+    if(!r.model||r.model===data.configured||listed.has(r.model)||(code&&r.code!==code))continue
+    listed.add(r.model)
+    const b=add(card,'button','Попробовать '+r.model)
+    b.onclick=()=>{
+      if(!$('query').reportValidity())return
+      if(confirm('Использовать эту метку только для текущего поиска? Подтвердите, что индекс создан той же моделью. Одинаковой размерности недостаточно.'))
+        run(()=>search(r.model))
+    }
+  }
+}
+$('stats').onclick=()=>run(inspectIndex)
+async function search(model){
   const code=$('code').value, query=$('query').value.trim()
   const rows=tab==='find'?(await tool('find_articles',{query,sources:code?[code]:null,limit:40})).articles||[]
-    :await tool(tab,{query,source_id:code})
+    :await tool(tab,{query,source_id:code,model})
   add(out,'p','Результатов · '+rows.length)
+  if(model)add(out,'p','Разовый поиск · '+model)
+  if(!rows.length && tab!=='find')await inspectIndex()
   for(const row of rows){
     const card=add(out,'article')
     add(card,'h3',row.concept||row.article_title||row.title||row.article_id)
