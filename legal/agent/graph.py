@@ -3,6 +3,7 @@
 from langgraph.graph import END, START, StateGraph
 
 from .nodes.assistant import Assistant
+from .nodes.blank import create_blank
 from .nodes.conclusion import Conclusion
 from .nodes.overview import InitialReading, Overview
 from .nodes.prepare import Prepare
@@ -10,6 +11,10 @@ from .nodes.retrieve import Retrieve
 from .nodes.tools import Tools
 from .state import ResearchState
 from .trace import traced
+
+
+def route_request(state):
+    return "blank" if state.get("blank_filename") else "prepare"
 
 
 def after_assistant(state):
@@ -23,6 +28,7 @@ def after_tools(state):
 def build_graph(store, ai, corpus, limit):
     graph = StateGraph(ResearchState)
     nodes = {
+        "blank": create_blank,
         "prepare": Prepare(ai),
         "retrieve": Retrieve(store, ai, corpus),
         "overview": Overview(ai),
@@ -33,7 +39,9 @@ def build_graph(store, ai, corpus, limit):
     }
     for name, node in nodes.items():
         graph.add_node(name, traced(name, node))
-    path = [START, "prepare", "retrieve", "overview", "read", "assistant"]
+    graph.add_conditional_edges(START, route_request, ["blank", "prepare"])
+    graph.add_edge("blank", END)
+    path = ["prepare", "retrieve", "overview", "read", "assistant"]
     for source, target in zip(path, path[1:]):
         graph.add_edge(source, target)
     graph.add_conditional_edges("assistant", after_assistant, ["tools", "conclusion"])

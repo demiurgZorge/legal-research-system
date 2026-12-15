@@ -5,7 +5,7 @@ from time import perf_counter
 from pydantic import ValidationError
 
 from ...jobs.context import Cancelled, checkpoint, limit
-from ...values import encode
+from ...values import digest, encode
 from ..activity import LABELS
 from ..protocol import tool_message
 from ..tools.catalog import DRAFTS, catalog
@@ -22,12 +22,25 @@ class Tools:
 
     def execute(self, call, state, allowed, seen):
         name = call["name"]
+        # Повтор невалидного вызова тоже должен завершать зацикливание.
+        try:
+            raw = json.loads(call["arguments"])
+            key = json.dumps(raw, sort_keys=True)
+        except ValueError:
+            key = call["arguments"]
+        attempt = digest([name, key])
+        if attempt in seen:
+            return {
+                "status": "repeated",
+                "message": "Измените аргументы или завершите проверку",
+            }, []
+        seen.add(attempt)
         if name not in allowed:
             return {"status": "unknown_tool"}, []
         try:
             model = allowed[name].args.model_validate_json(call["arguments"])
             args = model.model_dump(mode="json")
-            signature = name + json.dumps(args, sort_keys=True)
+            signature = digest(["validated", name, json.dumps(args, sort_keys=True)])
             if signature in seen:
                 return {
                     "status": "repeated",
@@ -85,7 +98,7 @@ class Tools:
                 result = dict(truncated=True, excerpt=body[:6800])
             responses.append(tool_message(call["id"], result))
         stop = ""
-        if all(e["status"] == "repeated" for e in events):
+        if all(e["status"] in ("repeated", "batch_limit") for e in events):
             stop = "repeated"
         elif state["steps"] >= self.limit:
             stop = "limit"

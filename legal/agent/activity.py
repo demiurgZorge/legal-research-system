@@ -3,6 +3,7 @@
 import json
 
 NAMES = {
+    "blank": "Создание пустого файла",
     "prepare": "Разбор вопроса",
     "retrieve": "Поиск кандидатов",
     "overview": "Обзор резюме",
@@ -12,6 +13,7 @@ NAMES = {
     "conclusion": "Проверка ссылок и ответ",
 }
 LABELS = {
+    "create_blank_draft": "Пустой файл",
     "create_txt_draft": "Черновик TXT",
     "create_word_draft": "Черновик Word",
     "create_excel_draft": "Расчёт Excel",
@@ -64,6 +66,7 @@ def describe(event):
             (
                 str(args[k])[:160]
                 for k in (
+                    "filename",
                     "title",
                     "query",
                     "document_id",
@@ -77,6 +80,11 @@ def describe(event):
             "",
         )
     name = LABELS.get(event["tool"], "Инструмент")
+    if event["status"] == "invalid_arguments" and isinstance(event.get("output"), dict):
+        errors = event["output"].get("errors", [])
+        fields = [str(e["field"][0]) for e in errors if e.get("field")]
+        if fields:
+            target += " · поля " + ", ".join(fields)
     status = STATUS.get(event["status"], "выполнено" if event["status"] == "ok" else "ошибка")
     return " · ".join(x for x in (name, target, status) if x)
 

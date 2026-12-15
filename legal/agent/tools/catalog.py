@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
+from ...drafts.blank import BlankDraft
 from ...drafts.inputs import Calculation, PdfDraft, PlainTextDraft, TextDraft
 from . import inputs as fields
 
@@ -22,6 +23,9 @@ class Tool:
 
 
 DRAFTS = {
+    "create_blank_draft": Tool(
+        "Создать пустой файл без заголовков и текста с точным именем.", BlankDraft
+    ),
     "create_txt_draft": Tool("Создать простой текстовый файл TXT в UTF-8.", PlainTextDraft),
     "create_word_draft": Tool(
         "Создать редактируемый черновик Word DOCX по просьбе пользователя.", TextDraft

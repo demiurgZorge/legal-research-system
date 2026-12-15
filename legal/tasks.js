@@ -35,7 +35,9 @@ async function enqueue(kind,data){
 function drawTask(job){
   const card=add($('jobs'),'div')
   card.className='job '+job.status
-  add(card,'small',states[job.status]+' · '+job.dialog).className='state'
+  const ended={limit:'Завершено по лимиту',repeated:'Остановлено при повторе'}
+  const label=job.status==='done' && ended[job.stop] || states[job.status]
+  add(card,'small',label+' · '+job.dialog).className='state'
   const jump=add(card,'button',job.title)
   jump.className='jump'
   jump.onclick=()=>openTask(job)

@@ -115,7 +115,7 @@ function showActivity(card,r){
   if(!r.activity)return
   const warning={
     limit:'Выполнено раундов · '+r.steps+'. Проверка может быть неполной. Лимит меняется в «Настройках».',
-    repeated:'Агент повторил уже выполненные запросы. Дополнительный поиск остановлен.'
+    repeated:'Агент повторил запросы без изменений. Повторная попытка остановлена.'
   }[r.stop]
   if(warning)add(card,'p',warning)
   const log=add(card,'details')
@@ -132,6 +132,12 @@ function showReport(r){
   if(out.querySelector?.('[data-report="'+r.id+'"]'))return
   const card=add(out,'article')
   card.setAttribute?.('data-report',r.id)
+  if(r.status==='blank_file'){
+    add(card,'small','№ '+r.id+' · Создан пустой файл')
+    add(card,'h3',r.question)
+    for(const file of r.drafts)downloadButton(card,file,$('dialog').value)
+    return
+  }
   add(card,'small','№ '+r.id+' · '+(info.sources[r.code]||'Все кодексы')+' · Кандидатов '+r.candidates.length)
   add(card,'h3',r.question)
   for(const c of r.claims)add(card,'p',c.text+' ['+c.sources.join(', ')+']')

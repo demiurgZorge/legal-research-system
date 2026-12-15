@@ -4,6 +4,7 @@ from ..drafts.batch import DraftBatch
 
 
 class ResearchState(TypedDict, total=False):
+    blank_filename: str | None
     batch: DraftBatch
     dialog: str
     materials: dict

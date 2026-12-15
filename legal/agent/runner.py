@@ -3,6 +3,7 @@ from ..documents.navigation import preview
 from ..drafts.batch import DraftBatch
 from ..jobs.context import limit as setting
 from .graph import build_graph
+from .nodes.blank import blank_filename
 
 
 class ResearchAgent:
@@ -15,15 +16,21 @@ class ResearchAgent:
     def ask(self, question, dialog="default", code=None):
         if not question.strip():
             raise ValueError("Пустой вопрос")
-        history = [
-            [r["question"], r["claims"]] for r in self.store.history(dialog, setting("history"))
-        ]
-        outline = self.store.documents.outline(dialog)
+        filename = blank_filename(question)
+        history = (
+            []
+            if filename
+            else [
+                [r["question"], r["claims"]] for r in self.store.history(dialog, setting("history"))
+            ]
+        )
+        outline = {"files": []} if filename else self.store.documents.outline(dialog)
         state = self.graph.invoke(
             dict(
                 request=dict(question=question, history=history),
                 dialog=dialog,
                 batch=DraftBatch(),
+                blank_filename=filename,
                 materials=preview(outline) if outline["files"] else {},
                 code=code,
                 scope=scope(code),

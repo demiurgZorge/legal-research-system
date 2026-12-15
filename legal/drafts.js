@@ -13,7 +13,7 @@ function downloadButton(root,item,dialog){
     try{
       const file=await rpc('drafts/download',{id:item.id,dialog})
       const bytes=Uint8Array.from(atob(file.content),letter=>letter.charCodeAt(0))
-      const mime=draftTypes[file.filename.split('.').pop()]
+      const mime=draftTypes[file.filename.split('.').pop().toLowerCase()]
       const link=document.createElement('a')
       const url=URL.createObjectURL(new Blob([bytes],{type:mime}))
       link.href=url
