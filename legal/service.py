@@ -29,11 +29,14 @@ class Service:
             return dict(rows=len(rows),unique=len(prepare(data['kind'],rows)),sample=rows[:3])
         if not self.corpus:
             raise ValueError('Включите corpus.enabled в config.toml и перезапустите сервер')
+        if path == '/titles':
+            return self.corpus.nav.titles(data['ids'])
         if path == '/tool':
             return self.corpus.call(data['tool'],data['args'])
         if path == '/extract':
             groups = Extract(self.ai,self.corpus).generate(data['node_id'])
-            return {k:Csv.dump(k,rows) for k,rows in groups.items()}
+            files = {k:Csv.dump(k,rows) for k,rows in groups.items()}
+            return dict(files=files, rows=groups) if data.get('preview') else files
         if path == '/import':
             if not self.allow_import:
                 raise ValueError('Запись отключена. Проверьте corpus.allow_import')

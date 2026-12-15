@@ -7,11 +7,6 @@ function add(root,tag,text=''){
   root.append(n)
   return n
 }
-function details(root,label,data){
-  const d=add(root,'details')
-  add(d,'summary',label)
-  add(d,'pre',typeof data==='string'?data:JSON.stringify(data,null,2))
-}
 async function post(path,data={}){
   const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   if(!res.ok && !res.headers.get('content-type')?.includes('json'))throw Error('HTTP '+res.status)
@@ -44,24 +39,208 @@ function selectTab(b){
   $('status').textContent=''
 }
 function tool(name,args){return post('tool',{tool:name,args})}
-function article(root,id){
-  const b=add(root,'button',id)
-  b.onclick=()=>run(async()=>{
+const titles=new Map()
+const articleKey=id=>id.split(':').slice(0,2).join(':')
+const sourceName=(id='')=>info?.sources[id.split(':')[0]]||''
+function title(id,hint){
+  const key=articleKey(id)
+  if(hint && hint!==id && hint!==key)return titles.get(key)||hint
+  return titles.get(key)||(key.includes(':art-')?'Статья '+key.split(':art-').pop():'Документ')
+}
+async function loadTitles(ids){
+  const keys=[...new Set(ids.filter(id=>id?.includes(':art-')).map(articleKey))]
+    .filter(k=>!titles.has(k))
+  if(!keys.length || !info?.connected)return
+  try{
+    const rows=await post('titles',{ids:keys})
+    for(const [id,name] of Object.entries(rows))titles.set(id,name)
+  }catch{
+    add(out,'small','Не удалось получить заголовки из графа. Показаны доступные названия и номера.')
+  }
+}
+function cleanText(text){
+  return text.replace(/^[^\n]*?\[id: [a-z]+:art-[^\]\n]+\][ \t]*$/gm,
+    line=>line.replace(/\s*\[id: .*$/,'').replace(/^[a-z]+:art-\S+$/,'')).trim()
+}
+function identity(id){
+  const key=articleKey(id)
+  return [sourceName(id),key,key===id?'':id].filter(Boolean).join(' · ')
+}
+function caption(root,id,hint,tag='h3'){
+  add(root,tag,title(id,hint))
+  add(root,'small',identity(id))
+}
+function openArticle(id,hint){
+  return run(async()=>{
     const data=await tool('get_text',{node_id:id})
-    $('reader').querySelector('h2').textContent=id
-    $('reader').querySelector('pre').textContent=data.text||data.status
-    $('reader').showModal()
+    if(!data.text)throw Error('Текст не найден')
+    await loadTitles([id])
+    const reader=$('reader')
+    reader.querySelector('h2').textContent=title(id,hint)
+    reader.querySelector('small').textContent=identity(id)
+    reader.querySelector('pre').textContent=cleanText(data.text)
+    reader.showModal()
+    reader.scrollTop=0
   },false)
+}
+function article(root,id,hint,showId=true){
+  const b=add(root,'button',title(id,hint))
+  b.className='article-link'
+  if(showId)add(b,'small',id)
+  b.onclick=()=>openArticle(id,hint)
+}
+function reportTitles(reports){
+  return loadTitles(reports.flatMap(r=>[...r.evidence,...r.candidates].map(x=>x.article)))
 }
 function showReport(r){
   const card=add(out,'article')
-  add(card,'small','№ '+r.id+' · '+(r.code||'Все кодексы')+' · Кандидатов '+r.candidates.length)
+  add(card,'small','№ '+r.id+' · '+(info.sources[r.code]||'Все кодексы')+' · Кандидатов '+r.candidates.length)
   add(card,'h3',r.question)
   for(const c of r.claims)add(card,'p',c.text+' ['+c.sources.join(', ')+']')
-  if(!r.claims.length)add(card,'p','Нет подтверждённых выводов · '+r.status)
+  if(!r.claims.length)add(card,'p','Нет подтверждённых выводов.')
   for(const u of r.unknowns||[])add(card,'p','Уточнить · '+u)
-  r.evidence.forEach((e,i)=>details(card,'['+(i+1)+'] '+e.point,e.original))
-  details(card,'Поисковые фразы и отбор',{queries:r.queries,selected:r.selected,candidates:r.candidates})
+  r.evidence.forEach((e,i)=>{
+    const d=add(card,'details')
+    const hint=e.title||r.candidates.find(h=>h.article===e.article)?.title
+    add(d,'summary','['+(i+1)+'] '+title(e.article,hint))
+    add(d,'small',[sourceName(e.article),e.article,e.point!==e.article?e.point:''].filter(Boolean).join(' · '))
+    add(d,'pre',cleanText(e.original))
+  })
+  const d=add(card,'details')
+  add(d,'summary','Поисковые фразы и отбор')
+  for(const q of r.queries)add(d,'div',q)
+  for(const h of r.candidates){
+    const row=add(d,'p')
+    if(r.selected.includes(h.article))add(row,'strong','Выбрано · ')
+    add(row,'span',title(h.article,h.title))
+    if(h.summary)add(row,'div',h.summary)
+  }
+}
+function table(root,rows){
+  const box=add(root,'div')
+  box.className='scroll'
+  const grid=add(box,'table')
+  for(const row of rows){
+    const tr=add(grid,'tr')
+    for(const cell of row)add(tr,'td',cell??'')
+  }
+}
+function tableName(t){
+  return ['Таблица '+t.table_number,t.title].filter(Boolean).join(' · ')
+}
+function appendixPage(root,data){
+  if(!data.rows?.length){add(root,'p','Нет строк');return}
+  table(root,data.rows.map(r=>r.cells))
+  if(data.has_more){
+    const b=add(root,'button','Следующие строки')
+    b.onclick=()=>run(async()=>{
+      const page=await tool('get_appendix_table',{table_id:data.table_id,start_row:data.next_start_row})
+      b.remove()
+      appendixPage(root,page)
+    },false)
+  }
+}
+function renderAppendix(data){
+  if(data.tables){
+    for(const t of data.tables){
+      const b=add(out,'button',tableName(t))
+      b.className='line'
+      b.onclick=()=>run(async()=>renderGraph(await tool('get_appendix_table',{table_id:t.table_id})))
+    }
+  }else if(data.rows){
+    add(out,'h3',tableName(data))
+    appendixPage(out,data)
+  }else if(data.matches){
+    add(out,'p','Показано '+data.matches.length+' из '+data.total_matches)
+    for(const m of data.matches){
+      add(out,'h3',tableName(m)+' · строка '+m.row_number)
+      table(out,[m.row])
+      if(m.context_rows?.length){
+        const d=add(out,'details')
+        add(d,'summary','Соседние строки')
+        table(d,m.context_rows.map(r=>r.cells))
+      }
+    }
+  }
+}
+function tree(root,nodes){
+  if(!nodes.length)add(root,'p','Нет вложенных разделов')
+  for(const n of nodes){
+    const group=add(root,'div')
+    group.className='branch'
+    const name=n.name && n.name!==n.id?n.name:(n.level==='art'?title(n.id):'Без названия')
+    const b=add(group,'button',name)
+    b.className='line'
+    const nested=add(group,'div')
+    if(n.level==='art'){
+      b.onclick=()=>openArticle(n.id,name)
+      const expand=add(group,'button','Пункты')
+      expand.className='parts'
+      group.insertBefore(expand,nested)
+      expand.onclick=()=>expandNode(nested,n.id)
+    }else if(n.children?.length){
+      tree(nested,n.children)
+      b.onclick=()=>{nested.hidden=!nested.hidden}
+    }else if(n.id.includes(':art-')){
+      const label=n.id.split(':').at(-1).split('-').slice(1).join('-')
+      if(label && !name.includes(label))b.textContent=name+' '+label
+      b.onclick=()=>openArticle(n.id)
+    }else b.onclick=()=>expandNode(nested,n.id)
+  }
+}
+function expandNode(root,id){
+  if(root.childElementCount){root.hidden=!root.hidden;return}
+  return run(async()=>{
+    const data=await tool('list_children',{node_id:id})
+    tree(root,data.children||[])
+  },false)
+}
+async function renderGraph(data){
+  if(data.status!=='ok'){
+    add(out,'p',data.message||'Ничего не найдено')
+    return
+  }
+  if(data.toc||data.children){
+    tree(out,data.toc||data.children)
+    if(data.unlinked?.length){
+      add(out,'h3','Другие разделы')
+      tree(out,data.unlinked)
+    }
+  }else if(data.node){
+    const n=data.node
+    const path=Array.isArray(n.path)?n.path:[]
+    path.filter(s=>s!==n.name && !/^[a-z]+:[a-z]+-/.test(s)).forEach((s,i)=>{
+      add(out,'div',s).style.paddingLeft=i+'em'
+    })
+    if(n.name!==n.id && n.level!=='art')add(out,'h3',n.name)
+    if(n.id.includes(':art-')){
+      await loadTitles([n.id])
+      article(out,n.id,n.level==='art'?n.name:undefined,false)
+    }
+  }else if(data.references){
+    const ids=data.references.map(r=>r.target_id)
+    if(!ids.length)add(out,'p','Ссылок нет')
+    await loadTitles(ids)
+    for(const id of ids)article(out,id,undefined,false)
+  }else if(data.text){
+    await loadTitles([data.node_id])
+    caption(out,data.node_id)
+    add(out,'pre',cleanText(data.text))
+  }else renderAppendix(data)
+}
+async function samples(root,rows){
+  await loadTitles(rows.map(r=>r.article_id||r.node_id))
+  for(const row of rows){
+    const id=row.article_id||row.node_id
+    const item=add(root,'article')
+    caption(item,id,row.article_title)
+    add(item,'p',row.concept||row.summary)
+    if(row.source_text){
+      const d=add(item,'details')
+      add(d,'summary','Исходный текст')
+      add(d,'pre',cleanText(row.source_text))
+    }
+  }
 }
 async function inspectIndex(){
   const code=$('code').value
@@ -69,11 +248,11 @@ async function inspectIndex(){
   const card=add(out,'article')
   add(card,'h3',data.message)
   add(card,'p',[data.db,data.schema,data.table].filter(Boolean).join(' · '))
-  add(card,'p','Всего '+data.total+' → по кодексам '+data.scoped+' → по метке '+JSON.stringify(data.configured)+' · '+data.matching)
+  add(card,'p','Всего '+data.total+' → по кодексам '+data.scoped+' → по метке '+data.configured+' · '+data.matching)
   if(data.legacy_count!=null)add(card,'p','В отдельной старой таблице gk_concepts · '+data.legacy_count)
   const listed=new Set()
   for(const r of data.groups){
-    add(card,'div',[r.code,JSON.stringify(r.model),r.dim+' измерений',r.n+' записей'].join(' · '))
+    add(card,'div',[r.code,r.model,r.dim+' измерений',r.n+' записей'].join(' · '))
     if(!r.model||r.model===data.configured||listed.has(r.model)||(code&&r.code!==code))continue
     listed.add(r.model)
     const b=add(card,'button','Попробовать '+r.model)
@@ -92,13 +271,15 @@ async function search(model){
   add(out,'p','Результатов · '+rows.length)
   if(model)add(out,'p','Разовый поиск · '+model)
   if(!rows.length && tab!=='find')await inspectIndex()
+  await loadTitles(rows.flatMap(row=>row.article_ids||[row.article_id||row.id]))
   for(const row of rows){
     const card=add(out,'article')
-    add(card,'h3',row.concept||row.article_title||row.title||row.article_id)
+    if(row.concept)add(card,'h3',row.concept)
+    else article(card,row.article_id||row.id,row.article_title||row.title)
     if(row.summary)add(card,'p',row.summary)
-    if(row.distance!=null)add(card,'small','Косинусное расстояние '+row.distance.toFixed(4)+' · '+(row.code_id||row.point_id))
+    if(row.distance!=null)add(card,'small','Косинусное расстояние '+row.distance.toFixed(4)+' · '+(info.sources[row.code_id]||sourceName(row.article_id)))
     const links=add(card,'div')
-    for(const id of row.article_ids||[row.article_id||row.id])article(links,id)
+    for(const id of row.article_ids||[])article(links,id)
   }
 }
 async function inspect(){
@@ -110,27 +291,20 @@ async function inspect(){
   }else if(name==='get_appendix_tables')args={appendix_number:id}
   else if(name==='get_appendix_table')args={table_id:Number(id)}
   else if(name==='search_appendix_rows')args={appendix_number:id,query:$('term').value}
-  const data=await tool(name,args)
-  if(data.children){
-    for(const child of data.children){
-      const card=add(out,'article')
-      add(card,'h3',child.name||child.id)
-      if(child.level==='art')article(card,child.id)
-      const b=add(card,'button','Раскрыть · '+child.id)
-      b.onclick=()=>{$('node').value=child.id;run(inspect)}
-    }
-  }else add(out,'pre',data.text||JSON.stringify(data,null,2))
+  await renderGraph(await tool(name,args))
 }
 async function generate(){
-  const data=await post('extract',{node_id:$('target').value.trim()})
+  const data=await post('extract',{preview:true,node_id:$('target').value.trim()})
   const links=$('downloads')
   for(const a of links.children)URL.revokeObjectURL(a.href)
   links.replaceChildren()
-  for(const [kind,csv] of Object.entries(data)){
+  for(const [kind,csv] of Object.entries(data.files)){
     const a=add(links,'a','Скачать '+kind+'.csv')
     a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
     a.download=kind+'.csv'
-    details(out,kind,csv)
+    add(out,'h3',kind==='concepts'?'Понятия':'Резюме')
+    if(kind==='concepts')add(out,'p',data.rows[kind].map(r=>r.concept).join(' · '))
+    else await samples(out,data.rows[kind])
   }
 }
 async function preview(){
@@ -140,7 +314,7 @@ async function preview(){
   const data={kind:$('kind').value,csv:await file.text()}
   const result=await post('preview',data)
   add(out,'p','Строк '+result.rows+' · записей индекса '+result.unique)
-  details(out,'Примеры',result.sample)
+  await samples(out,result.sample)
   if(result.unique)checked=data
 }
 function bind(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(fn)}}
@@ -151,13 +325,18 @@ $('probe').onclick=()=>run(async()=>{
 bind('lookup',search)
 bind('generate',generate)
 bind('inspect',inspect)
-bind('study',async()=>add(out,'p',(await post('study',Object.fromEntries(Array.from($('study').elements).filter(n=>n.name).map(n=>[n.name,n.value])))).study))
+bind('study',async()=>{await post('study',Object.fromEntries(Array.from($('study').elements).filter(n=>n.name).map(n=>[n.name,n.value])));add(out,'p','Фрагмент сохранён')})
 bind('ask',async()=>{
   const r=await post('ask',{question:$('question').value,dialog:$('dialog').value,code:$('code').value})
+  await reportTitles([r])
   showReport(r)
   $('question').value=''
 },false)
-$('history').onclick=()=>run(async()=>{for(const r of await post('history',{dialog:$('dialog').value}))showReport(r)})
+$('history').onclick=()=>run(async()=>{
+  const reports=await post('history',{dialog:$('dialog').value})
+  await reportTitles(reports)
+  for(const r of reports)showReport(r)
+})
 $('dialog').oninput=()=>out.replaceChildren()
 $('tool').onchange=()=>{$('term').hidden=$('tool').value!=='search_appendix_rows'}
 $('file').onchange=$('kind').onchange=()=>{checked=null;updateSave()}
