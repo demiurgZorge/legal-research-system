@@ -2,7 +2,9 @@ import argparse
 from contextlib import closing
 import json
 from .settings import load
-from .core import Archive, investigate, encode
+from .storage.archive import Archive
+from .agent.runner import investigate
+from .values import encode
 from .adapters import LocalAI
 from .corpus import ExistingCorpus
 

@@ -6,6 +6,9 @@ class Model:
     model = 'fake'
     space = 'unit'
     vectors = 0
+    def decide(self, messages, tools):
+        return {"content":"Проверено"}
+
     def vector(self, value):
         self.vectors += 1
         return [1,0] if 'срок' in value else [0,1]

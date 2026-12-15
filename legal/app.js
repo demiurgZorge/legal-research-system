@@ -92,6 +92,23 @@ function article(root,id,hint,showId=true){
 function reportTitles(reports){
   return loadTitles(reports.flatMap(r=>[...r.evidence,...r.candidates].map(x=>x.article)))
 }
+function showActivity(card,r){
+  if(!r.activity)return
+  const warning={
+    limit:'Достигнут лимит раундов. Проверка может быть неполной.',
+    repeated:'Агент повторил уже выполненные запросы. Дополнительный поиск остановлен.'
+  }[r.stop]
+  if(warning)add(card,'p',warning)
+  const log=add(card,'details')
+  const count=r.activity.filter(x=>x.requested).reduce((n,x)=>n+x.lines.length,0)
+  add(log,'summary','Ход исследования · раундов '+r.steps+' · запросов модели к инструментам '+count)
+  for(const step of r.activity){
+    const block=add(log,'div')
+    add(block,'strong',step.label)
+    add(block,'small',' · '+(step.ms/1000).toFixed(2)+' с')
+    for(const line of step.lines)add(log,'div',line)
+  }
+}
 function showReport(r){
   const card=add(out,'article')
   add(card,'small','№ '+r.id+' · '+(info.sources[r.code]||'Все кодексы')+' · Кандидатов '+r.candidates.length)
@@ -106,6 +123,7 @@ function showReport(r){
     add(d,'small',[sourceName(e.article),e.article,e.point!==e.article?e.point:''].filter(Boolean).join(' · '))
     add(d,'pre',cleanText(e.original))
   })
+  showActivity(card,r)
   const d=add(card,'details')
   add(d,'summary','Поисковые фразы и отбор')
   for(const q of r.queries)add(d,'div',q)

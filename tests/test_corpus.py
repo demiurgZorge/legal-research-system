@@ -23,6 +23,7 @@ class Graph:
 class CorpusTests(unittest.TestCase):
     def setUp(self):
         self.ai = Mock(model='test',space='test')
+        self.ai.decide.return_value = {"content":"Проверено"}
         self.ai.vector.return_value = [1,0]
         self.store = Archive(':memory:')
         self.addCleanup(self.store.db.close)

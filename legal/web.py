@@ -1,7 +1,7 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import json
-from .core import encode
+from .values import encode
 from .service import Service
 from .adapters import ServiceError
 

@@ -1,10 +1,12 @@
 """HTTP-клиенты локальных моделей."""
+
 import json
 import socket
 import urllib.request
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from .core import encode, cosine, ANSWER, PICK, METHOD
+from .values import encode, cosine
+from .agent.prompts import ANSWER, PICK, METHOD
 
 
 class ServiceError(RuntimeError):
@@ -13,64 +15,96 @@ class ServiceError(RuntimeError):
 
 def destination(url):
     parts = urlsplit(url)
-    return parts.scheme + '://' + parts.netloc.rsplit('@', 1)[-1] + parts.path
+    return parts.scheme + "://" + parts.netloc.rsplit("@", 1)[-1] + parts.path
 
 
 def reason(error):
     if isinstance(error, HTTPError):
-        return f'HTTP {error.code}'
-    cause = getattr(error, 'reason', error)
+        return f"HTTP {error.code}"
+    cause = getattr(error, "reason", error)
     if isinstance(cause, TimeoutError):
-        return 'истекло время ожидания'
+        return "истекло время ожидания"
     if isinstance(cause, socket.gaierror):
-        return 'имя сервера не найдено'
+        return "имя сервера не найдено"
     if isinstance(cause, ConnectionRefusedError):
-        return 'соединение отклонено, проверьте запуск сервиса и порт'
+        return "соединение отклонено, проверьте запуск сервиса и порт"
     if isinstance(cause, OSError):
-        return f'ошибка сети {getattr(cause, "winerror", None) or cause.errno}'
-    return 'невозможно установить соединение'
+        return f"ошибка сети {getattr(cause, 'winerror', None) or cause.errno}"
+    return "невозможно установить соединение"
 
 
 class LocalAI:
     def __init__(self, settings):
-        self.model = settings['model']
-        self.space = settings['embedding_model']
-        self.chat = settings['chat_url']
-        self.embed = settings['embedding_url']
+        self.model = settings["model"]
+        self.space = settings["embedding_model"]
+        self.max_rounds = int(settings.get("max_rounds", 8))
+        if not 1 <= self.max_rounds <= 50:
+            raise ValueError("max_rounds должен быть от 1 до 50")
+        self.chat = settings["chat_url"]
+        self.embed = settings["embedding_url"]
 
     @staticmethod
     def post(url, payload, label, timeout):
         target = destination(url)
         try:
-            req = urllib.request.Request(url, data=encode(payload).encode(),
-                                         headers={'Content-Type':'application/json'})
+            req = urllib.request.Request(
+                url, data=encode(payload).encode(), headers={"Content-Type": "application/json"}
+            )
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 return json.load(response)
         except (URLError, OSError) as exc:
-            raise ServiceError(f'{label} · {target} · {reason(exc)}') from exc
+            raise ServiceError(f"{label} · {target} · {reason(exc)}") from exc
         except json.JSONDecodeError as exc:
-            raise ServiceError(f'{label} · {target} · сервер вернул некорректный JSON') from exc
+            raise ServiceError(f"{label} · {target} · сервер вернул некорректный JSON") from exc
 
     def vector(self, value):
-        result = self.post(self.embed, {'text':value}, 'Эмбеддинги · local.embedding_url', 60)
+        result = self.post(self.embed, {"text": value}, "Эмбеддинги · local.embedding_url", 60)
         try:
-            v = result['embedding']
-            cosine(v,v)
+            v = result["embedding"]
+            cosine(v, v)
             return v
         except (KeyError, TypeError, ValueError) as exc:
-            raise ServiceError(f'Эмбеддинги · {destination(self.embed)} · ожидается непустой числовой вектор в поле embedding') from exc
+            raise ServiceError(
+                f"Эмбеддинги · {destination(self.embed)} · ожидается непустой числовой вектор в поле embedding"
+            ) from exc
 
     def json(self, instruction, data):
-        stage = {PICK:'отбор статей', ANSWER:'формирование ответа',
-                 METHOD:'извлечение понятий и резюме'}.get(instruction, 'поисковые фразы')
-        label = f'LM Studio · {stage} · local.chat_url'
-        result = self.post(self.chat, dict(model=self.model, temperature=0, messages=[
-            dict(role='system',content=instruction), dict(role='user',content=encode(data))]), label, 300)
+        stage = {
+            PICK: "отбор статей",
+            ANSWER: "формирование ответа",
+            METHOD: "извлечение понятий и резюме",
+        }.get(instruction, "поисковые фразы")
+        label = f"LM Studio · {stage} · local.chat_url"
+        result = self.post(
+            self.chat,
+            dict(
+                model=self.model,
+                temperature=0,
+                messages=[
+                    dict(role="system", content=instruction),
+                    dict(role="user", content=encode(data)),
+                ],
+            ),
+            label,
+            300,
+        )
         try:
-            raw = result['choices'][0]['message']['content'].strip()
-            value = json.loads(raw.removeprefix('```json').removesuffix('```').strip())
-            if not isinstance(value,dict):
+            raw = result["choices"][0]["message"]["content"].strip()
+            value = json.loads(raw.removeprefix("```json").removesuffix("```").strip())
+            if not isinstance(value, dict):
                 raise ValueError
             return value
         except (KeyError, IndexError, AttributeError, TypeError, ValueError) as exc:
-            raise ServiceError(f'LM Studio · {stage} · модель не вернула ожидаемый JSON-объект') from exc
+            raise ServiceError(
+                f"LM Studio · {stage} · модель не вернула ожидаемый JSON-объект"
+            ) from exc
+
+    def decide(self, messages, tools):
+        payload = dict(
+            model=self.model, temperature=0, messages=messages, tools=tools, tool_choice="auto"
+        )
+        result = self.post(self.chat, payload, "LM Studio · выбор инструментов", 300)
+        try:
+            return result["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ServiceError("LM Studio · невозможно прочитать сообщение агента") from exc

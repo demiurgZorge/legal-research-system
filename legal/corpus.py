@@ -1,6 +1,6 @@
 """Статический граф и два независимых индекса."""
 import json
-from .core import encode
+from .values import encode
 from .sources import SOURCES, get_source
 from .navigation import Navigation
 from .diagnostics import inspect_index

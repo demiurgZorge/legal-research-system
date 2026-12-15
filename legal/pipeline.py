@@ -4,7 +4,8 @@ import hashlib
 import io
 import json
 import unicodedata
-from .core import encode, METHOD
+from .values import encode
+from .agent.prompts import METHOD
 from .sources import source_from_node_id
 
 FIELDS = {

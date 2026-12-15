@@ -33,6 +33,10 @@ async function test(){
   assert.equal(output.children[1].children[0].tag,'table')
   assert.match(output.text(),/Товар.*Цена/)
   assert.doesNotMatch(output.text(),/cells|row_number/)
+  output.children=[]
+  ui.showReport({claims:[],queries:[],selected:[],candidates:[],evidence:[],steps:1,
+    activity:[{label:'Инструменты',requested:true,ms:3,lines:['Чтение текста']}]})
+  assert.match(output.text(),/Ход исследования.*запросов модели к инструментам 1.*Чтение текста/s)
   const original='пункт [id: gk:art-1:p-1]\nТекст'
   for(const render of [
     ()=>ui.renderGraph({status:'ok',node_id:'gk:art-1',text:original}),
