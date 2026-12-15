@@ -48,3 +48,5 @@ aside{width:100%;position:static;border:0!important;max-height:210px!important}
 header{padding:12px}
 section,article{padding:12px}
 }
+#draftFiles{max-height:28vh;overflow:auto;scrollbar-width:thin}
+.download-draft{display:block;overflow-wrap:anywhere;text-align:left;color:var(--link)}

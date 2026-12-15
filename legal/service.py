@@ -14,6 +14,8 @@ class Service:
 
     def handle(self, path, data):
         dialog = data.get("dialog", "default")
+        if path == "/drafts/download":
+            return self.store.drafts.download(dialog, data["id"])
         if path.startswith("/case/"):
             return CaseAPI(self.store.documents, self.ai).handle(path, dialog, data)
         if path == "/info":

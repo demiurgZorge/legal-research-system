@@ -1,7 +1,10 @@
 from typing import TypedDict
 
+from ..drafts.batch import DraftBatch
+
 
 class ResearchState(TypedDict, total=False):
+    batch: DraftBatch
     dialog: str
     materials: dict
     request: dict

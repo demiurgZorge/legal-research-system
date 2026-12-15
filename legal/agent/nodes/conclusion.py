@@ -22,6 +22,10 @@ class Conclusion:
     def __call__(self, state):
         evidence = state["evidence"]
         if not evidence:
+            if state.get("batch") and state["batch"].items:
+                return dict(
+                    status="draft_files", claims=[], unknowns=state["facts"].get("unknowns", [])
+                )
             status = "no_evidence" if state["candidates"] else "no_candidates"
             return dict(status=status, claims=[], unknowns=state["facts"].get("unknowns", []))
         fragments = [

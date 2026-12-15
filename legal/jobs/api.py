@@ -41,7 +41,11 @@ class Workspace:
             files = self.store.db.execute(
                 "SELECT id,name FROM case_files WHERE dialog=? AND active=1 ORDER BY id", (case,)
             )
-            return dict(history=list(map(dict, history)), files=list(map(dict, files)))
+            return dict(
+                history=list(map(dict, history)),
+                files=list(map(dict, files)),
+                drafts=self.store.drafts.list(case),
+            )
         if path == "/report":
             row = self.store.db.execute(
                 "SELECT id,created,report FROM runs WHERE id=? AND dialog=?",

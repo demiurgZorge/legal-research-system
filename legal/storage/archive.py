@@ -3,6 +3,7 @@ import sqlite3
 
 from ..agent.prompts import METHOD
 from ..documents.repository import Documents
+from ..drafts.repository import Drafts
 from ..jobs.context import committing
 from ..values import cosine, digest, encode, now
 
@@ -15,6 +16,7 @@ class Archive:
         self.db = sqlite3.connect(path, timeout=15)
         self.db.row_factory = sqlite3.Row
         self.documents = Documents(self.db, initialize)
+        self.drafts = Drafts(self.db, initialize)
         if not initialize:
             return
         self.db.executescript("""
@@ -32,13 +34,15 @@ class Archive:
     def fork(self):
         return Archive(self.path, initialize=False)
 
-    def record(self, dialog, report):
+    def record(self, dialog, report, files=()):
         committing()
         with self.db:
-            return self.db.execute(
+            run_id = self.db.execute(
                 "INSERT INTO runs(created,dialog,report) VALUES(?,?,?)",
                 (now(), dialog, encode(report)),
             ).lastrowid
+            self.drafts.save(run_id, files)
+            return run_id
 
     def history(self, dialog, limit=10):
         rows = self.db.execute(

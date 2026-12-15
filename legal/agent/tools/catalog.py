@@ -1,20 +1,39 @@
 from dataclasses import dataclass
 
+from pydantic import BaseModel
+
+from ...drafts.inputs import Calculation, PdfDraft, TextDraft
 from . import inputs as fields
 
 
 @dataclass(frozen=True)
 class Tool:
     title: str
-    args: type[fields.Input]
+    args: type[BaseModel]
 
     def describe(self, name):
         schema = self.args.model_json_schema()
         schema.pop("title", None)
+        if self.args is Calculation:
+            schema["properties"]["rows"]["items"] = schema.pop("$defs")["Charge"]
         return dict(
             type="function", function=dict(name=name, description=self.title, parameters=schema)
         )
 
+
+DRAFTS = {
+    "create_word_draft": Tool(
+        "Создать редактируемый черновик Word DOCX по просьбе пользователя.", TextDraft
+    ),
+    "create_pdf_draft": Tool(
+        "Создать черновик PDF. Для копии Word в этом ответе передай тот же title без body.",
+        PdfDraft,
+    ),
+    "create_excel_draft": Tool(
+        "Создать Excel XLSX с формулами штрафов и пеней по известным данным. Отдельная строка на каждый период.",
+        Calculation,
+    ),
+}
 
 LOCAL = {
     "get_text": Tool("Прочитать статью или пункт по node_id", fields.Node),
@@ -53,7 +72,7 @@ DOCUMENTS = {
 
 
 def catalog(external, scope, materials=False):
-    tools = dict(LOCAL)
+    tools = {**LOCAL, **DRAFTS}
     if materials:
         tools.update(DOCUMENTS)
     if external is not None:

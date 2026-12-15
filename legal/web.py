@@ -33,6 +33,7 @@ def handler_for(store, ai, corpus, allow_import=False, concurrent=False):
             if self.path in (
                 "/app.js",
                 "/documents.js",
+                "/drafts.js",
                 "/workspace.js",
                 "/preferences.js",
                 "/tasks.js",

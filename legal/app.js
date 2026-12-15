@@ -135,7 +135,8 @@ function showReport(r){
   add(card,'small','№ '+r.id+' · '+(info.sources[r.code]||'Все кодексы')+' · Кандидатов '+r.candidates.length)
   add(card,'h3',r.question)
   for(const c of r.claims)add(card,'p',c.text+' ['+c.sources.join(', ')+']')
-  if(!r.claims.length)add(card,'p','Нет подтверждённых выводов.')
+  if(r.drafts?.length)draftLinks(card,r.drafts)
+  if(!r.claims.length && !r.drafts?.length)add(card,'p','Нет подтверждённых выводов.')
   for(const u of r.unknowns||[])add(card,'p','Уточнить · '+u)
   r.evidence.forEach((e,i)=>{
     const d=add(card,'details')

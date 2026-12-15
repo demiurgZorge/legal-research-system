@@ -31,7 +31,7 @@ function switchCase(name,section='chat'){
 async function refreshLinks(){
   const stamp=++linksVersion
   const dialog=$('dialog').value
-  for(const key of ['files','past'])$(key).replaceChildren()
+  for(const key of ['files','past','draftFiles'])$(key).replaceChildren()
   try{
     const links=await rpc('links',{dialog})
     if(stamp!==linksVersion)return
@@ -42,6 +42,8 @@ async function refreshLinks(){
       }
     }
     if(!links.files.length)add($('files'),'button','Добавить документы').onclick=()=>go('documents')
+    for(const d of links.drafts)downloadButton($('draftFiles'),d,dialog)
+    if(!links.drafts.length)add($('draftFiles'),'small','Попросите агента подготовить Word, Excel или PDF.')
     for(const r of links.history)add($('past'),'button',r.question).onclick=()=>openReport(r.id)
     if(!links.history.length)add($('past'),'small','Пока нет ответов')
   }catch(e){if(stamp===linksVersion)$('past').textContent=e.message}

@@ -8,7 +8,7 @@ from ...jobs.context import Cancelled, checkpoint, limit
 from ...values import encode
 from ..activity import LABELS
 from ..protocol import tool_message
-from ..tools.catalog import catalog
+from ..tools.catalog import DRAFTS, catalog
 from ..tools.dispatch import Dispatcher
 from ..tools.evidence import merge
 
@@ -26,18 +26,30 @@ class Tools:
             return {"status": "unknown_tool"}, []
         try:
             model = allowed[name].args.model_validate_json(call["arguments"])
-            args = model.model_dump()
+            args = model.model_dump(mode="json")
             signature = name + json.dumps(args, sort_keys=True)
             if signature in seen:
                 return {
                     "status": "repeated",
                     "message": "Измените запрос или завершите проверку",
                 }, []
+            if name in DRAFTS:
+                response = state["batch"].create(name, model)
+                if response["status"] == "ok":
+                    seen.add(signature)
+                return response, []
             seen.add(signature)
             return self.dispatch.execute(name, args, state)
         except ValidationError as exc:
+            if name in DRAFTS:
+                return dict(
+                    status="invalid_arguments",
+                    errors=[dict(field=e["loc"], reason=e["msg"]) for e in exc.errors()[:5]],
+                ), []
             return {"status": "invalid_arguments", "fields": [e["loc"] for e in exc.errors()]}, []
-        except ValueError:
+        except ValueError as exc:
+            if name in DRAFTS:
+                return dict(status="draft_error", message=str(exc)[:200]), []
             return {"status": "invalid_scope_or_value"}, []
         except Cancelled:
             raise

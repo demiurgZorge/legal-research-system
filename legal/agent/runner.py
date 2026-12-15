@@ -1,5 +1,6 @@
 from ..corpus import scope
 from ..documents.navigation import preview
+from ..drafts.batch import DraftBatch
 from ..jobs.context import limit as setting
 from .graph import build_graph
 
@@ -22,6 +23,7 @@ class ResearchAgent:
             dict(
                 request=dict(question=question, history=history),
                 dialog=dialog,
+                batch=DraftBatch(),
                 materials=preview(outline) if outline["files"] else {},
                 code=code,
                 scope=scope(code),
@@ -52,7 +54,10 @@ class ResearchAgent:
         report.update(
             max_rounds=self.limit, question=question, model=self.ai.model, space=self.ai.space
         )
-        report["id"] = self.store.record(dialog, report)
+        batch = state["batch"]
+        if batch.items:
+            report["drafts"] = batch.metadata()
+        report["id"] = self.store.record(dialog, report, batch.items)
         return report
 
 

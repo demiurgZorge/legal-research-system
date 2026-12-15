@@ -12,10 +12,13 @@ NAMES = {
     "conclusion": "Проверка ссылок и ответ",
 }
 LABELS = {
-    "list_documents":"Оглавление дела",
-    "get_document_summary":"Резюме документа",
-    "search_in_document":"Поиск в деле",
-    "read_document":"Чтение документа",
+    "create_word_draft": "Черновик Word",
+    "create_excel_draft": "Расчёт Excel",
+    "create_pdf_draft": "Черновик PDF",
+    "list_documents": "Оглавление дела",
+    "get_document_summary": "Резюме документа",
+    "search_in_document": "Поиск в деле",
+    "read_document": "Чтение документа",
     "get_text": "Чтение текста",
     "search_archive": "Поиск в архиве",
     "get_toc": "Оглавление",
@@ -59,7 +62,15 @@ def describe(event):
         target = next(
             (
                 str(args[k])[:160]
-                for k in ("query", "document_id", "node_id", "table_id", "appendix_number", "source_id")
+                for k in (
+                    "title",
+                    "query",
+                    "document_id",
+                    "node_id",
+                    "table_id",
+                    "appendix_number",
+                    "source_id",
+                )
                 if args.get(k)
             ),
             "",
