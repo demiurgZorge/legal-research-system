@@ -45,12 +45,29 @@ class Integration(unittest.TestCase):
         self.addCleanup(connection.close)
         with patch('legal.core.sqlite3.connect',return_value=connection):
             store = Archive(':memory:')
-        base = start(web.handler_for(store,ai,None))
+        from legal.corpus import ExistingCorpus
+        from unittest.mock import Mock
+        corpus = ExistingCorpus(dict(postgres=''),ai)
+        corpus.index.concepts = Mock(return_value=[dict(article_ids=['tk:art-1'],concept='срок',distance=0.1)])
+        corpus.index.summaries = Mock(return_value=[dict(article_id='tk:art-1',point_id='tk:art-1',
+            article_title='Срок',summary='Возврат',distance=0.1)])
+        corpus.index.texts = Mock(return_value={'tk:art-1':dict(text='5 дней',path=[])})
+        corpus.nav.graph.execute_query = Mock(return_value=[dict(id='tk:art-1',title='Срок')])
+        base = start(web.handler_for(store,ai,corpus))
         def post(route,**kwargs):
             req = Request(base+'/'+route,data=encode(kwargs).encode(),headers={
                 'Origin':'http://127.0.0.1:8080','Content-Type':'application/json'})
             with urlopen(req,timeout=4) as response:
                 return json.load(response)
+        for route in ('/','/style.css','/app.js'):
+            with urlopen(base+route) as response:
+                self.assertEqual(response.status,200)
+        self.assertEqual(len(post('info')['sources']),10)
+        self.assertEqual(post('preview',kind='concepts',csv='concept,node_id\nсрок,tk:art-1')['unique'],1)
+        for name in ('concepts','summaries'):
+            self.assertTrue(post('tool',tool=name,args=dict(query='срок',source_id='tk')))
+        self.assertEqual(post('tool',tool='get_text',args=dict(node_id='tk:art-1'))['text'],'5 дней')
+        self.assertEqual(post('tool',tool='find_articles',args=dict(query='1'))['status'],'ok')
         self.assertIn('study',post('study',point='x',article='x',title='X',text='5 дней'))
         self.assertEqual(post('ask',question='срок?')['status'],'draft')
         self.assertEqual(post('history')[0]['evidence'][0]['original'],'5 дней')

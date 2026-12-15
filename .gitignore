@@ -13,3 +13,6 @@ data/
 node_modules/
 dist/
 .idea/
+
+*.csv
+*.jsonl

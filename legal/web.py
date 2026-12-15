@@ -1,10 +1,12 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import json
-from .core import encode, investigate
+from .core import encode
+from .service import Service
 
 
-def handler_for(store, ai, corpus):
+def handler_for(store, ai, corpus, allow_import=False):
+    service = Service(store,ai,corpus,allow_import)
     class Handler(BaseHTTPRequestHandler):
         def reply(self, status, value, mime='application/json'):
             body = value.encode()
@@ -16,6 +18,9 @@ def handler_for(store, ai, corpus):
             self.wfile.write(body)
 
         def do_GET(self):
+            if self.path in ('/app.js','/style.css'):
+                mime = 'text/javascript' if self.path.endswith('js') else 'text/css'
+                return self.reply(200,Path(__file__).with_name(self.path[1:]).read_text(encoding='utf8'),mime)
             if self.path != '/':
                 return self.send_error(404)
             self.reply(200, Path(__file__).with_name('index.html').read_text(encoding='utf8'), 'text/html')
@@ -26,25 +31,19 @@ def handler_for(store, ai, corpus):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get('Content-Length',0))
-                if not 0 < size <= 100000:
+                if not 0 < size <= 32*1024*1024:
                     return self.send_error(413)
                 item = json.loads(self.rfile.read(size))
-                dialog = item.get('dialog','default')
-                if self.path == '/ask':
-                    result = investigate(store,ai,item['question'],dialog,corpus)
-                elif self.path == '/history':
-                    result = store.history(dialog)
-                elif self.path == '/study':
-                    result = {'study':store.study(item,ai)}
-                else:
-                    return self.send_error(404)
+                result = service.handle(self.path,item)
                 self.reply(200,encode(result))
+            except ValueError as exc:
+                self.reply(400,encode({'error':str(exc)[:200]}))
             except Exception as exc:
                 self.reply(500,encode({'error':type(exc).__name__}))
 
     return Handler
 
 
-def serve(store, ai, corpus):
+def serve(store, ai, corpus, allow_import=False):
     with HTTPServer(('127.0.0.1',8080),handler_for(store, ai, corpus)) as server:
         server.serve_forever()

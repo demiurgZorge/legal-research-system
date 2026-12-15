@@ -1,10 +1,10 @@
 import argparse
 from contextlib import closing
 import json
-from pathlib import Path
-import tomllib
+from .settings import load
 from .core import Archive, investigate, encode
-from .adapters import LocalAI, ExistingCorpus
+from .adapters import LocalAI
+from .corpus import ExistingCorpus
 
 
 def main():
@@ -13,9 +13,9 @@ def main():
     parser.add_argument('value', nargs='?')
     parser.add_argument('--dialog', default='default')
     args = parser.parse_args()
-    cfg = tomllib.loads(Path('config.toml').read_text(encoding='utf-8-sig'))
+    cfg = load()
     ai = LocalAI(cfg['local'])
-    corpus = ExistingCorpus(cfg['corpus']) if cfg.get('corpus',{}).get('enabled') else None
+    corpus = ExistingCorpus(cfg["corpus"], ai) if cfg.get('corpus',{}).get('enabled') else None
     store = Archive(cfg['local']['archive'])
     with closing(store.db):
         if args.action == 'study':
@@ -31,7 +31,7 @@ def main():
             print(encode(investigate(store, ai, args.value or '', args.dialog, corpus)))
         else:
             from .web import serve
-            serve(store, ai, corpus)
+            serve(store, ai, corpus, cfg.get('corpus',{}).get('allow_import',False))
 
 
 if __name__ == '__main__':

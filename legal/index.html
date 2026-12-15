@@ -1,48 +1,34 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Исследование законодательства</title>
-<style>
-body{max-width:850px;margin:5vh auto;padding:0 18px;background:#f4f4ef;color:#193734;font:16px/1.55 system-ui}
-h1,h2{font:normal 2em Georgia}h2{font-size:1.45em}article,details{background:white;padding:18px;margin:14px 0;border:1px solid #dadfd9}
-input,textarea,button{font:inherit;padding:9px;border:1px solid #b9ccc5;margin:5px 0;box-sizing:border-box}
-textarea{width:100%;min-height:95px}button{background:#19584d;color:white;cursor:pointer}summary{cursor:pointer}
-pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#466b61}
-</style>
-<small>ПРАВОВАЯ БИБЛИОТЕКА / ЛОКАЛЬНО</small>
-<h1>Исследование законодательства</h1>
-<details><summary>Исследовать и сохранить фрагмент</summary>
-<form id="study"><input required name="article" placeholder="ID статьи"><input required name="point" placeholder="ID пункта"><input required name="title" placeholder="Заголовок"><textarea required name="text" placeholder="Исходный текст"></textarea><button>Извлечь резюме и понятия</button></form></details>
-<label>Дело <input id="caseId" value="default"></label> <button id="load">Открыть историю</button>
-<form id="ask"><textarea required name="question" placeholder="Опишите обстоятельства и задайте вопрос"></textarea><button>Исследовать вопрос</button></form>
-<p id="notice"></p><main></main>
-<script>
-const el=s=>document.querySelector(s)
-function add(parent,tag,value){const x=document.createElement(tag);x.textContent=value;parent.append(x);return x}
-async function run(path,form){
- const body=form?Object.fromEntries(new FormData(form)):{}
- body.dialog=el('#caseId').value
- el('#notice').textContent='Обработка…'
- document.querySelectorAll('button').forEach(b=>b.disabled=true)
- try{
- const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
- const data=await res.json()
- if(!res.ok)throw Error(data.error)
- if(path==='study'){el('#notice').textContent='Сохранено · '+data.study;return}
- el('main').replaceChildren()
- for(const r of (path==='ask'?[data]:data.reverse())){
- const card=add(el('main'),'article','')
- add(card,'small','Исследование № '+r.id+' · '+r.status+' · Кандидатов '+r.candidates.length)
- add(card,'h2',r.question)
- for(const c of r.claims)add(card,'p',c.text+' ['+c.sources.join(', ')+']')
- if(!r.claims.length)add(card,'p','Нет выводов со ссылками на прочитанные фрагменты.')
- for(const u of r.unknowns||[])add(card,'p','Уточнить · '+u)
- r.evidence.forEach((e,i)=>{const d=add(card,'details','');add(d,'summary','['+(i+1)+'] '+e.point);add(d,'pre',e.original)})
- const d=add(card,'details','');add(d,'summary','Запросы, кандидаты и отбор');add(d,'pre',JSON.stringify([r.queries,r.candidates,r.selected],null,2))
- }
- el('#notice').textContent='Предварительный результат. Проверьте применимость норм и полноту источников.'
- }catch(e){el('#notice').textContent='Ошибка · '+e.message}
- finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}
-}
-for(const f of document.forms)f.onsubmit=e=>{e.preventDefault();run(f.id,f)}
-el('#load').onclick=()=>run('history')
-el('#caseId').oninput=()=>el('main').replaceChildren()
-</script></html>
+<title>Кодексы · Исследование</title><link rel="stylesheet" href="/style.css">
+<header><b>§ &nbsp; Правовая библиотека</b><small id="mode"></small></header>
+<main><nav>
+<button data-tab="chat">Диалог</button><button data-tab="find">Статьи</button>
+<button data-tab="concepts">Понятия</button><button data-tab="summaries">Резюме</button>
+<button data-tab="graph">Граф</button><button data-tab="csv">Индексация</button>
+</nav>
+<div class="row"><h1 id="heading"></h1><select id="code" aria-label="Кодекс"><option value="">Все кодексы</option></select></div>
+<section id="chat">
+<form id="ask"><div class="row"><label>Дело <input id="dialog" value="default" required></label><button type="button" id="history">История</button></div>
+<textarea id="question" required placeholder="Опишите ситуацию и задайте вопрос"></textarea>
+<button>Исследовать</button> <small>Сверяйте выводы с первоисточниками</small></form></section>
+<section id="search" hidden><form id="lookup" class="row"><input id="query" required><button>Найти</button></form></section>
+<section id="graph" hidden><form id="inspect" class="row">
+<select id="tool"><option value="list_children">Дочерние узлы</option><option value="get_toc">Оглавление</option>
+<option value="get_node">Карточка узла</option><option value="get_text">Полный текст</option><option value="get_references">Ссылки</option>
+<option value="get_appendix_tables">Таблицы приложения НК</option><option value="get_appendix_table">Таблица НК</option><option value="search_appendix_rows">Строки приложения НК</option></select>
+<input id="node" placeholder="ID узла или номер приложения"><input hidden id="term" placeholder="Текст строки"><button>Открыть</button></form></section>
+<section id="csv" hidden>
+<h3>1 · Извлечь из графа</h3>
+<form id="generate" class="row"><input required id="target" placeholder="sk:art-13 или ID пункта"><button>Создать CSV</button></form>
+<div id="downloads"></div>
+<h3>2 · Проверить готовый CSV</h3>
+<select id="kind"><option value="concepts">Понятия</option><option value="summaries">Резюме</option></select>
+<input id="file" type="file" accept=".csv"><button id="preview">Проверить</button>
+<h3>3 · Записать эмбеддинги</h3>
+<p id="policy"></p><button id="save" disabled>Записать в PostgreSQL</button>
+<details><summary>Исследовать произвольный текст в локальном архиве</summary>
+<form id="study"><input required name="article" placeholder="ID статьи"><input required name="point" placeholder="ID пункта"><input required name="title" placeholder="Заголовок"><textarea required name="text" placeholder="Исходный текст"></textarea><button>Сохранить в SQLite</button></form></details>
+</section>
+<p role="status" id="status"></p><div id="output"></div></main>
+<dialog id="reader"><button id="close">Закрыть</button><h2></h2><pre></pre></dialog>
+<script src="/app.js"></script></html>

@@ -1,0 +1,39 @@
+from .sources import SOURCES
+from .pipeline import Csv, Extract, IndexWriter, prepare
+from .core import investigate
+
+
+class Service:
+    def __init__(self, store, ai, corpus, allow_import=False):
+        self.store = store
+        self.ai = ai
+        self.corpus = corpus
+        self.allow_import = allow_import
+
+    def handle(self, path, data):
+        dialog = data.get('dialog','default')
+        if path == '/info':
+            return dict(sources={k:v.name for k,v in SOURCES.items()},
+                        connected=self.corpus is not None, writable=self.allow_import)
+        if path == '/ask':
+            return investigate(self.store,self.ai,data['question'],dialog,self.corpus,data.get('code'))
+        if path == '/history':
+            return self.store.history(dialog)
+        if path == '/study':
+            return {'study':self.store.study(data,self.ai)}
+        if path == '/preview':
+            rows = Csv.load(data['kind'],data['csv'])
+            return dict(rows=len(rows),unique=len(prepare(data['kind'],rows)),sample=rows[:3])
+        if not self.corpus:
+            raise ValueError('Включите corpus.enabled в config.toml и перезапустите сервер')
+        if path == '/tool':
+            return self.corpus.call(data['tool'],data['args'])
+        if path == '/extract':
+            groups = Extract(self.ai,self.corpus).generate(data['node_id'])
+            return {k:Csv.dump(k,rows) for k,rows in groups.items()}
+        if path == '/import':
+            if not self.allow_import:
+                raise ValueError('Запись отключена. Проверьте corpus.allow_import')
+            kind = data['kind']
+            return dict(processed=IndexWriter(self.corpus.index).write(kind,Csv.load(kind,data['csv'])))
+        raise ValueError('Неизвестная команда')
