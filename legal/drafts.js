@@ -1,4 +1,5 @@
 const draftTypes={
+  txt:'text/plain;charset=utf-8',
   pdf:'application/pdf',
   docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

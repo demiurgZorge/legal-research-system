@@ -12,6 +12,7 @@ NAMES = {
     "conclusion": "Проверка ссылок и ответ",
 }
 LABELS = {
+    "create_txt_draft": "Черновик TXT",
     "create_word_draft": "Черновик Word",
     "create_excel_draft": "Расчёт Excel",
     "create_pdf_draft": "Черновик PDF",

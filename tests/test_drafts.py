@@ -43,6 +43,24 @@ class DraftTests(TestCase):
         self.ai.json.return_value = {}
         self.agent = ResearchAgent(self.store, self.ai)
 
+    def test_txt_preserves_whitespace_and_stays_in_case_drafts(self):
+        body = "  Перечень документов\n\n\t1. Акт № 7\n"
+        self.ai.decide.side_effect = [
+            dict(content="", tool_calls=[command("create_txt_draft", title="Список", body=body)]),
+            dict(content="Готово"),
+            dict(content="Проверено"),
+        ]
+        report = self.agent.ask("Создай TXT", dialog="А")
+        (meta,) = report["drafts"]
+        self.assertTrue(meta["filename"].endswith(".txt"))
+        self.assertEqual(self.store.drafts.list("А")[0]["run_id"], report["id"])
+        file = self.store.drafts.download("А", meta["id"])
+        self.assertEqual(b64decode(file["content"]), body.encode("utf-8"))
+        self.assertFalse(self.store.drafts.list("Б"))
+        self.assertFalse(self.store.documents.outline("А")["files"])
+        self.agent.ask("Что есть в деле?", dialog="А")
+        self.assertNotIn("Акт № 7", str(self.ai.decide.call_args))
+
     def test_tool_calls_and_download(self):
         self.ai.decide.side_effect = [
             dict(

@@ -20,6 +20,17 @@ class TextDraft(DraftInput):
     )
 
 
+class PlainTextDraft(DraftInput):
+    model_config = ConfigDict(str_strip_whitespace=False)
+    title: str = Field(min_length=1, max_length=160, pattern=r"\S")
+    body: str = Field(
+        min_length=1,
+        max_length=60000,
+        pattern=r"\S",
+        description="Точное содержимое TXT без разметки. Заголовок автоматически не добавляется.",
+    )
+
+
 class PdfDraft(DraftInput):
     title: str = Field(min_length=1, max_length=160)
     body: str = Field(

@@ -21,6 +21,9 @@ class DraftBatch:
         if tool == "create_excel_draft":
             ext = "xlsx"
             raw, total = excel(model)
+        elif tool == "create_txt_draft":
+            ext = "txt"
+            raw = model.body.encode("utf-8")
         elif tool == "create_word_draft":
             ext = "docx"
             raw = word(title, model.body)
