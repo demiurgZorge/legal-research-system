@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/styles/workspace.css" />
     <link rel="stylesheet" href="/styles/context.css" />
     <link rel="stylesheet" href="/styles/lab.css" />
+    <link rel="stylesheet" href="/styles/generation.css" />
   </head>
   <body>
     <header>
@@ -153,32 +154,36 @@
           </form>
         </section>
         <section id="csv" hidden>
-          <h3>1 · Извлечь из графа</h3>
-          <form id="generate" class="row">
-            <input required id="target" placeholder="sk:art-13 или ID пункта" />
-            <button>Создать CSV</button>
-          </form>
-          <div id="downloads"></div>
-          <h3>2 · Проверить готовый CSV</h3>
-          <select id="kind">
-            <option value="concepts">Понятия</option>
-            <option value="summaries">Резюме</option>
-          </select>
-          <input id="file" type="file" accept=".csv" />
-          <button id="preview">Проверить</button>
-          <h3>3 · Записать эмбеддинги</h3>
-          <p id="policy"></p>
-          <button id="save" disabled>Записать в PostgreSQL</button>
-          <details>
-            <summary>Исследовать произвольный текст в локальном архиве</summary>
-            <form id="study">
-              <input required name="article" placeholder="ID статьи" />
-              <input required name="point" placeholder="ID пункта" />
-              <input required name="title" placeholder="Заголовок" />
-              <textarea required name="text" placeholder="Исходный текст"></textarea>
-              <button>Сохранить в SQLite</button>
+          <div id="generationTabs" class="row"></div>
+          <div id="generationForm"></div>
+          <div id="csvLegacy" hidden>
+            <h3>1 · Извлечь из графа</h3>
+            <form id="generate" class="row">
+              <input required id="target" placeholder="sk:art-13 или ID пункта" />
+              <button>Создать CSV</button>
             </form>
-          </details>
+            <div id="downloads"></div>
+            <h3>2 · Проверить готовый CSV</h3>
+            <select id="kind">
+              <option value="concepts">Понятия</option>
+              <option value="summaries">Резюме</option>
+            </select>
+            <input id="file" type="file" accept=".csv" />
+            <button id="preview">Проверить</button>
+            <h3>3 · Записать эмбеддинги</h3>
+            <p id="policy"></p>
+            <button id="save" disabled>Записать в PostgreSQL</button>
+            <details>
+              <summary>Исследовать произвольный текст в локальном архиве</summary>
+              <form id="study">
+                <input required name="article" placeholder="ID статьи" />
+                <input required name="point" placeholder="ID пункта" />
+                <input required name="title" placeholder="Заголовок" />
+                <textarea required name="text" placeholder="Исходный текст"></textarea>
+                <button>Сохранить в SQLite</button>
+              </form>
+            </details>
+          </div>
         </section>
         <p role="status" id="status"></p>
         <div id="output"></div>

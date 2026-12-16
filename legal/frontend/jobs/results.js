@@ -14,6 +14,7 @@ export async function openTask(job) {
   switchCase(
     job.dialog,
     job.kind.startsWith('case/') ? 'documents' : job.kind === 'ask' ? 'chat' : 'csv',
+    ['study', 'extract'].includes(job.kind) ? 'legacy' : undefined,
   )
   if (job.status !== 'done') return
   if (job.kind === 'extract') run(() => generate(job.id))
@@ -42,7 +43,8 @@ export function onDone(job) {
     $('output').querySelector('[data-study]')
   )
     showCase()
-  if (job.kind === 'extract' && page.tab === 'csv') run(() => generate(job.id))
+  if (job.kind === 'extract' && page.tab === 'csv' && !$('csvLegacy').hidden)
+    run(() => generate(job.id))
 }
 export function inspectJob(job) {
   switchCase(job.dialog, 'context', job.id)

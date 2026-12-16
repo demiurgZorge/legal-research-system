@@ -68,7 +68,7 @@ def serve(store, ai, corpus, allow_import=False):
         store.db.execute("PRAGMA journal_mode=WAL")
         install(store.db)
         Jobs(store.db).recover()
-        worker = Worker(store, ai, corpus)
+        worker = Worker(store, ai, corpus, allow_import)
         worker.thread.start()
         try:
             server.serve_forever()

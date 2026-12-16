@@ -15,8 +15,10 @@ ACTIVE = "('queued','running','stopping','saving')"
 
 
 def install(db):
+    from ..generation.queue import install as install_generation
     from ..lab.api import install as install_lab
 
+    install_generation(db)
     install_lab(db)
     install_monitor(db)
     db.executescript(f"""
@@ -37,6 +39,9 @@ class Jobs:
         self.db = db
 
     def recover(self):
+        from ..generation.queue import recover
+
+        recover(self.db)
         with self.db:
             self.db.execute("""UPDATE jobs SET status='failed',error='Сервер остановлен во время выполнения. Проверьте историю перед повтором.'
             WHERE status IN ('running','stopping','saving')""")
@@ -92,7 +97,7 @@ class Jobs:
     def claim(self):
         with self.db:
             row = self.db.execute(
-                "SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1"
+                "SELECT * FROM jobs WHERE status='queued' ORDER BY CASE kind WHEN 'ask' THEN 0 WHEN 'case/study' THEN 1 WHEN 'case/brief' THEN 1 ELSE 2 END,id LIMIT 1"
             ).fetchone()
             if (
                 row

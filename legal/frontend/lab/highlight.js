@@ -50,7 +50,9 @@ export function articleColumns(root, data, open) {
   for (const part of segments(data))
     entry(source, [partLabel(part.id), part.text].filter(Boolean).join('\n'), [part.id])
   for (const c of data.concepts) {
-    const b = entry(concepts, c.concept, [], c.concept)
+    const exact = (c.node_ids || []).filter((id) => id !== data.article)
+    const b = entry(concepts, c.concept, exact, exact.length ? '' : c.concept)
+    if (exact.length) add(b, 'small', exact.map(partLabel).join(' · '))
     add(b, 'small', c.article_ids.length + ' ст. · ' + c.model + ' ↗')
     b.onclick = () => open('concept', c.id)
   }
@@ -67,6 +69,6 @@ export function articleColumns(root, data, open) {
   add(
     root,
     'small',
-    'Наведите курсор или выберите текст. Резюме связаны по адресам. Понятия привязаны к статье, внутри текста подсвечиваются буквальные совпадения. Стрелка открывает связи.',
+    'Наведите курсор или выберите текст. Резюме связаны по адресам. У понятий с адресом фрагмента подсвечивается источник. Для остальных показаны буквальные совпадения. Стрелка открывает связи.',
   )
 }
