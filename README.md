@@ -2,13 +2,15 @@
 
 Локальное приложение для статического корпуса из десяти кодексов. Работает с существующими графами и векторными таблицами. Пересборка графов и повторная индексация для чтения не нужны. Парсеры остаются в исходном проекте.
 
+[Как устроен фронтенд и как JavaScript общается с Python](legal/frontend/README.md)
+
 ## Запуск в Windows
 
 Из корня проекта в PowerShell с активным окружением Python 3.11 или новее
 
 ```powershell
 git fetch origin
-git switch feature/context-manager
+git switch feature/frontend-modules
 python -m pip install -r requirements-corpus.txt
 python -m unittest discover -s tests -v
 ```

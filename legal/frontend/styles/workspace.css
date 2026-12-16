@@ -1,0 +1,228 @@
+* {
+  box-sizing: border-box;
+}
+header,
+.workspace {
+  max-width: 1780px;
+  margin: auto;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(205px, 18%) minmax(0, 1fr) minmax(248px, 21%);
+  gap: clamp(16px, 2vw, 36px);
+  padding: 20px;
+}
+main {
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  min-width: 0;
+}
+aside {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-self: start;
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 30px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.library {
+  padding-right: 16px;
+  border-right: 1px solid var(--edge);
+}
+.activity {
+  border-left: 1px solid var(--edge);
+  padding-left: 16px;
+}
+aside h2 {
+  margin: 6px 0 15px;
+  font-size: 25px;
+}
+aside h3 {
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin: 25px 0 9px;
+}
+aside button {
+  font-size: 0.92rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.library button:not(form button),
+.job .jump {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 7px 9px;
+}
+.library button.current {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.case-form {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.case-form input {
+  min-width: 0;
+  width: 100%;
+  font-size: 0.92rem;
+}
+#cases {
+  max-height: 30vh;
+  overflow: auto;
+}
+#current {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+nav {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+  gap: 3px;
+}
+nav button {
+  font-size: 0.95rem;
+  padding: 7px 10px;
+}
+h1 {
+  font-size: 32px;
+  margin: 18px 0;
+}
+#question {
+  margin-top: 0;
+}
+#chat small {
+  display: block;
+  margin-top: 10px;
+}
+.job {
+  border-top: 1px solid var(--edge);
+  padding: 14px 2px;
+}
+.job .jump {
+  font-size: 1rem;
+  padding: 6px 0;
+  font-weight: 500;
+}
+.job .state {
+  color: var(--accent);
+}
+#cases,
+#files,
+#past {
+  scrollbar-width: thin;
+}
+#files,
+#past {
+  max-height: 28vh;
+  overflow: auto;
+}
+.job small,
+.job span,
+#fields small {
+  display: block;
+}
+.job span {
+  font-size: 0.92rem;
+}
+.job .stop {
+  padding: 4px 10px;
+  margin-top: 8px;
+}
+.job.failed small,
+.job.cancelled small,
+#network {
+  color: var(--link);
+}
+#queueSize {
+  margin-bottom: 8px;
+}
+#fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+#fields input {
+  width: 100%;
+}
+#fields {
+  margin-bottom: 20px;
+}
+#settings h2 {
+  margin-top: 0;
+}
+#output article {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1050px) {
+  .workspace {
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .library {
+    grid-row: 1;
+    grid-column: 1;
+    position: static;
+    max-height: 42vh;
+  }
+  .activity {
+    grid-row: 2;
+    grid-column: 1;
+    border: 0;
+    padding: 0;
+    max-height: 50vh;
+  }
+  main {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+}
+@media (max-width: 720px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+  }
+  aside {
+    width: 100%;
+    position: static;
+    border: 0 !important;
+    max-height: 210px !important;
+  }
+  .activity {
+    order: -1;
+  }
+  .library {
+    padding: 0;
+  }
+  header {
+    padding: 12px;
+  }
+  section,
+  article {
+    padding: 12px;
+  }
+}
+#draftFiles {
+  max-height: 28vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.download-draft {
+  display: block;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--link);
+}

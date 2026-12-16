@@ -3,6 +3,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from threading import Thread
 import unittest
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from unittest.mock import patch
 from legal import web
 from legal.core import Archive, encode
@@ -105,9 +106,19 @@ class Integration(unittest.TestCase):
             with urlopen(req, timeout=4) as response:
                 return json.load(response)
 
-        for route in ("/", "/style.css", "/app.js", "/documents.js"):
+        for route, mime in [
+            ("/", "text/html"),
+            ("/main.js", "text/javascript"),
+            ("/styles/themes.css", "text/css"),
+            ("/documents/reader.js?v=1", "text/javascript"),
+        ]:
             with urlopen(base + route) as response:
                 self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), mime)
+        for route in ("/../web.py", "/%2e%2e/web.py", "/package.json", "/missing.js"):
+            with self.assertRaises(HTTPError) as failure:
+                urlopen(base + route)
+            self.assertEqual(failure.exception.code, 404)
         self.assertEqual(post("case/list", dialog="Новое дело")["files"], [])
         self.assertEqual(len(post("info")["sources"]), 10)
         self.assertEqual(post("titles", ids=["tk:art-1:p-1", "tk:art-1"]), {"tk:art-1": "Срок"})

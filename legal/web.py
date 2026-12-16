@@ -1,13 +1,13 @@
 import json
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 
 from .adapters import ServiceError
 from .jobs.api import Workspace
 from .jobs.repository import Jobs, install
 from .jobs.worker import Worker
 from .service import Service
+from .static import asset
 from .values import encode
 
 
@@ -30,26 +30,11 @@ def handler_for(store, ai, corpus, allow_import=False, concurrent=False):
             self.wfile.write(body)
 
         def do_GET(self):
-            if self.path in (
-                "/app.js",
-                "/documents.js",
-                "/drafts.js",
-                "/workspace.js",
-                "/preferences.js",
-                "/tasks.js",
-                "/context.js",
-                "/style.css",
-                "/workspace.css",
-            ):
-                mime = "text/javascript" if self.path.endswith("js") else "text/css"
-                return self.reply(
-                    200, Path(__file__).with_name(self.path[1:]).read_text(encoding="utf8"), mime
-                )
-            if self.path != "/":
+            resource = asset(self.path)
+            if resource is None:
                 return self.send_error(404)
-            self.reply(
-                200, Path(__file__).with_name("index.html").read_text(encoding="utf8"), "text/html"
-            )
+            path, mime = resource
+            self.reply(200, path.read_text(encoding="utf8"), mime)
 
         def do_POST(self):
             if (
