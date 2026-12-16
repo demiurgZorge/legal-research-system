@@ -4,6 +4,7 @@ from ..context.monitor import install as install_monitor
 from ..values import digest, encode, now
 
 KINDS = {
+    "lab": "Сравнение поиска",
     "ask": "Диалог",
     "case/study": "Исследование документа",
     "case/brief": "Обзор дела",
@@ -14,6 +15,9 @@ ACTIVE = "('queued','running','stopping','saving')"
 
 
 def install(db):
+    from ..lab.api import install as install_lab
+
+    install_lab(db)
     install_monitor(db)
     db.executescript(f"""
     CREATE TABLE IF NOT EXISTS workspace_settings(id INTEGER PRIMARY KEY,value TEXT);
@@ -54,6 +58,9 @@ class Jobs:
             title = data.get("question", "").strip()
             if not title:
                 raise ValueError("Введите вопрос")
+        elif kind == "lab":
+            items = data["questions"]
+            title = f"Сравнение · {len(items)} вопр." if len(items) > 1 else "Сравнение · " + items[0]["query"]
         elif kind == "case/study":
             doc = data.get("document_id")
             row = self.db.execute(

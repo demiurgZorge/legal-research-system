@@ -34,7 +34,12 @@ class Worker:
                 kind = job["kind"]
                 checkpoint(KINDS[kind])
                 service = Service(store, self.ai, self.corpus)
-                result = service.handle("/" + kind, json.loads(job["input"]))
+                if kind == "lab":
+                    from ..lab.experiments import experiment
+
+                    result = experiment(self.corpus, self.ai, json.loads(job["input"]))
+                else:
+                    result = service.handle("/" + kind, json.loads(job["input"]))
                 if kind == "ask":
                     result = dict(id=result["id"], stop=result["stop"], steps=result["steps"])
                 elif kind.startswith("case/"):

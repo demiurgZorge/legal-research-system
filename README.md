@@ -2,6 +2,8 @@
 
 Локальное приложение для статического корпуса из десяти кодексов. Работает с существующими графами и векторными таблицами. Пересборка графов и повторная индексация для чтения не нужны. Парсеры остаются в исходном проекте.
 
+[Лаборатория — проверка покрытия и сравнение поиска](legal/lab/README.md)
+
 [Как устроен фронтенд и как JavaScript общается с Python](legal/frontend/README.md)
 
 ## Запуск в Windows
@@ -10,7 +12,7 @@
 
 ```powershell
 git fetch origin
-git switch feature/frontend-modules
+git switch feature/semantic-lab
 python -m pip install -r requirements-corpus.txt
 python -m unittest discover -s tests -v
 ```

@@ -229,6 +229,7 @@ return value
 | Статьи, понятия, резюме | [search.js](articles/search.js) выполняет поиск, [titles.js](articles/titles.js) запоминает названия, [reader.js](articles/reader.js) открывает статью |
 | Граф | [graph.js](graph/graph.js) выбирает формат, [tree.js](graph/tree.js) строит вложенные разделы, [appendix.js](graph/appendix.js) выводит таблицы |
 | Индексация | [export.js](indexing/export.js) формирует ссылки для скачивания CSV, [import.js](indexing/import.js) разделяет проверку и запись |
+| Лаборатория | [lab/main.js](lab/main.js) открывает раздел, [forms.js](lab/forms.js) отправляет задания, [report.js](lab/report.js) показывает сравнение. [Руководство](../lab/README.md) |
 | Контекст | [monitor.js](context/monitor.js) управляет опросом, [panel.js](context/panel.js) обновляет статистику, [step.js](context/step.js) раскрывает шаг |
 | Настройки | [preferences.js](settings/preferences.js) строит поля из описаний [limits.py](../jobs/limits.py) |
 | Задачи справа | [poll.js](jobs/poll.js) получает изменения, [card.js](jobs/card.js) рисует карточку, [results.js](jobs/results.js) открывает результат |
@@ -280,7 +281,7 @@ return value
 Array.from(document.querySelectorAll('nav button'), button => button.dataset.tab)
 ```
 
-Ожидаемый результат — девять имён вкладок. Найди в HTML `data-tab="concepts"` и в [navigation.js](workspace/navigation.js) строку, где `dataset.tab` передаётся в `page.change`. Так из атрибута кнопки получается имя инструмента поиска.
+Ожидаемый результат — десять имён вкладок. Найди в HTML `data-tab="concepts"` и в [navigation.js](workspace/navigation.js) строку, где `dataset.tab` передаётся в `page.change`. Так из атрибута кнопки получается имя инструмента поиска.
 
 **Упражнение 2.** В консоли открытого приложения выполни две строки.
 

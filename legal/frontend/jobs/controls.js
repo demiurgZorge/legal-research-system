@@ -4,6 +4,7 @@ import { queue } from './state.js'
 export function syncControls() {
   const dialog = $('dialog').value
   const busy = (kind, doc) => queue.busy(dialog, kind, doc)
+  document.querySelectorAll('[data-lab-run]').forEach((button) => (button.disabled = busy('lab')))
   $('submitAsk').disabled = busy('ask')
   $('submitAsk').textContent = busy('ask') ? 'Исследование идёт…' : 'Исследовать'
   $('brief').disabled = busy('case/brief')

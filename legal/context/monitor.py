@@ -79,7 +79,7 @@ def monitor(stage, summary, body):
                 (job.id, encode(meta), encode(body)),
             ).lastrowid
         try:
-            yield
+            yield usage
             meta["status"] = "done"
         except Exception:
             meta["status"] = "failed"

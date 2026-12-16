@@ -2,6 +2,7 @@ import json
 
 from ..agent.activity import for_browser
 from ..service import Service
+from ..lab.api import Lab
 from .limits import Settings
 from .repository import Jobs
 
@@ -13,6 +14,8 @@ class Workspace:
         self.settings = Settings(store.db, ai)
 
     def handle(self, path, data):
+        if path.startswith("/lab/"):
+            return Lab(self.store.db, self.corpus).handle(path, data)
         if path == "/context":
             from ..context.monitor import read
 
@@ -22,9 +25,10 @@ class Workspace:
         if path == "/jobs":
             return dict(jobs=self.jobs.listing(), cases=self.jobs.cases())
         if path == "/jobs/start":
-            return self.jobs.submit(
-                data["kind"], data["input"], self.settings.values(), data["token"]
-            )
+            payload = data["input"]
+            if data["kind"] == "lab":
+                payload = Lab(self.store.db, self.corpus).snapshot(payload)
+            return self.jobs.submit(data["kind"], payload, self.settings.values(), data["token"])
         if path == "/jobs/cancel":
             return self.jobs.cancel(data["id"])
         if path == "/jobs/result":

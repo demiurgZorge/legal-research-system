@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/styles/base.css" />
     <link rel="stylesheet" href="/styles/workspace.css" />
     <link rel="stylesheet" href="/styles/context.css" />
+    <link rel="stylesheet" href="/styles/lab.css" />
   </head>
   <body>
     <header>
@@ -50,6 +51,7 @@
           <button data-tab="summaries">Резюме</button>
           <button data-tab="graph">Граф</button>
           <button data-tab="csv">Индексация</button>
+          <button data-tab="lab">Лаборатория</button>
           <button data-tab="context">Контекст</button>
           <button data-tab="settings">Настройки</button>
         </nav>
@@ -64,6 +66,10 @@
           <strong id="current"></strong>
           <button type="button" id="history">История</button>
         </div>
+        <section id="lab" hidden>
+          <div id="labTabs" class="row"></div>
+          <div id="labForm"></div>
+        </section>
         <section id="context" hidden>
           <div class="row">
             <label for="contextJob">Задача дела</label>

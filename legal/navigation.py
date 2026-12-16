@@ -356,6 +356,7 @@ class Navigation:
         query: str,
         limit: int = 10,
         sources: list[str] | None = None,
+        titles_only: bool = False,
     ) -> str:
         """Найти статьи по номеру или названию.
 
@@ -423,8 +424,10 @@ class Navigation:
                 return _result(status="NOT_FOUND", query=query,
                                reason="Слишком общий запрос: нет предметных слов")
 
+            if titles_only:
+                article_catalog = [dict(row, chapters=[]) for row in article_catalog]
             results = self._score(article_catalog, query_words)
-            if len(results) == 0:
+            if not results and not titles_only:
                 source_prefixes = [f"{source.id}:" for source in selected_sources]
                 find_by_text = self.graph.execute_query(
                     cypher.CONTENT,

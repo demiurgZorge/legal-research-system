@@ -9,6 +9,8 @@ import { refreshLinks } from '../workspace/links.js'
 import { switchCase } from '../workspace/cases.js'
 
 export async function openTask(job) {
+  if (job.kind === 'lab')
+    return switchCase(job.dialog, 'lab', job.status === 'done' ? job.id : 'runs')
   switchCase(
     job.dialog,
     job.kind.startsWith('case/') ? 'documents' : job.kind === 'ask' ? 'chat' : 'csv',
@@ -27,6 +29,11 @@ export async function openTask(job) {
   if (job.kind === 'study') add(out, 'p', 'Фрагмент сохранён в локальном архиве.')
 }
 export function onDone(job) {
+  if (job.kind === 'lab') {
+    if (page.tab === 'lab' && $('labRuns')?.isConnected && !out.childElementCount)
+      $('labRefresh').click()
+    return
+  }
   refreshLinks()
   if (job.kind === 'ask' && page.tab === 'chat') appendAnswer(job)
   if (
