@@ -86,6 +86,10 @@ def hit(article, kind, title, description, score, point=None):
 
 
 class ExistingCorpus:
+    @property
+    def supports_practice(self):
+        return bool(self.index.dsn)
+
     def __init__(self, settings, ai):
         self.index = Index(settings, ai)
         self.nav = Navigation(Graph(settings), self.index)

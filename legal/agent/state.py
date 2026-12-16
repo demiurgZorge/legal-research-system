@@ -16,6 +16,7 @@ class ResearchState(TypedDict, total=False):
     facts: dict
     queries: list[str]
     candidates: list[dict]
+    practice: list[dict]
     selected: list[str]
     evidence: list[dict]
     messages: list[dict]

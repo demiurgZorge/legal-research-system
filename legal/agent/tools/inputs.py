@@ -15,6 +15,10 @@ class Search(Query):
     source_id: str = ""
 
 
+class Position(Input):
+    position_id: str = Field(min_length=3, max_length=129)
+
+
 class Node(Input):
     node_id: str = Field(min_length=1, max_length=160)
 

@@ -88,6 +88,7 @@ class Request:
             self.cuts.append("Убран ранний раунд инструментов")
         for key, label in (
             ("history", "История дела"),
+            ("practice", "Судебная практика"),
             ("candidates", "Кандидаты"),
             ("memory", "Сводка"),
             ("excerpts", "Выдержки"),

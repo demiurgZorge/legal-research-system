@@ -3,7 +3,7 @@
 from ...documents.navigation import Navigation
 from ...retrieval.ranking import rank
 from ..specialists.service import Specialists
-from .catalog import DOCUMENTS
+from .catalog import DOCUMENTS, PRACTICE
 from .evidence import read_source, table_sources
 
 
@@ -25,6 +25,10 @@ class Dispatcher:
         node = args.get("node_id")
         if node and state["code"] and not node.startswith(state["code"] + ":"):
             raise ValueError("Узел вне выбранного кодекса")
+        if name in PRACTICE:
+            from ...practice.agent import execute
+
+            return execute(self.corpus.index, name, args, source)
         if name == "search_archive":
             hits = self.store.retrieve(self.ai.vector(args["query"]), self.ai.space)
             return rank(

@@ -8,7 +8,7 @@ import { draftLinks, downloadButton } from '../documents/download.js'
 export function reportTitles(reports) {
   return loadTitles(
     reports.flatMap((r) =>
-      [...r.evidence, ...r.candidates].map((x) => x.article).concat(r.special_result?.path || []),
+      [...r.evidence, ...r.candidates].filter((x) => !x.practice).map((x) => x.article).concat(r.special_result?.path || []),
     ),
   )
 }
@@ -43,6 +43,12 @@ export function showReport(r) {
   for (const u of r.unknowns || []) add(card, 'p', 'Уточнить · ' + u)
   r.evidence.forEach((e, i) => {
     const d = add(card, 'details')
+    if (e.practice) {
+      add(d, 'summary', '[' + (i + 1) + '] Судебная практика · ' + e.title)
+      add(d, 'small', 'Выдержка из загруженной карточки · проверьте применимость редакции')
+      add(d, 'pre', e.original)
+      return
+    }
     const hint = e.title || r.candidates.find((h) => h.article === e.article)?.title
     add(d, 'summary', '[' + (i + 1) + '] ' + title(sourceId(e.article, e.point), hint))
     if (!e.article.startsWith('case:'))

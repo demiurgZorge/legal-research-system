@@ -47,6 +47,11 @@ LOCAL = {
     "get_text": Tool("Прочитать статью или пункт по node_id", fields.Node),
     "search_archive": Tool("Смысловой поиск в локальном архиве", fields.Query),
 }
+PRACTICE = {
+    "search_practice": Tool("Найти позиции судебной практики по вопросу или обстоятельствам", fields.Query),
+    "practice_by_node": Tool("Практика по ID статьи или пункта с вложенными узлами", fields.Node),
+    "read_practice": Tool("Открыть позицию по position_id и прочитать выдержки для цитирования", fields.Position),
+}
 CORPUS = {
     "trace_articles": Tool(
         "Найти цепочку исходящих отсылок от start_id до end_id, например gk:art-43", fields.Trace
@@ -91,6 +96,8 @@ def catalog(external, scope, materials=False):
         tools.update(DOCUMENTS)
     if external is not None:
         tools.update(CORPUS)
+        if getattr(external, "supports_practice", False) is True:
+            tools.update(PRACTICE)
         if "nk" in scope:
             tools.update(TAX)
     return tools

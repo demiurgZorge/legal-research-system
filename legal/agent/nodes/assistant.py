@@ -21,6 +21,14 @@ def initial_request(state):
         ],
     )
     prompt = RESEARCH
+    if state.get("practice"):
+        from ...practice.agent import GUIDANCE
+
+        data["practice"] = [
+            [p["position_id"], p["year"], p["question"][:240], p["nodes"][:5]]
+            for p in state["practice"]
+        ]
+        prompt += GUIDANCE
     if state.get("materials"):
         if limit("documents"):
             data["case_outline"] = state["materials"]

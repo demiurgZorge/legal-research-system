@@ -14,6 +14,9 @@ NAMES = {
     "conclusion": "Проверка ссылок и ответ",
 }
 LABELS = {
+    "search_practice": "Поиск судебной практики",
+    "practice_by_node": "Практика по норме",
+    "read_practice": "Чтение позиции и выдержек",
     "quote_article":"Цитирование нормы",
     "quote_document":"Цитирование документа",
     "trace_articles":"Поиск цепочки отсылок",
@@ -71,6 +74,7 @@ def describe(event):
             (
                 str(args[k])[:160]
                 for k in (
+                    "position_id",
                     "filename",
                     "title",
                     "query",

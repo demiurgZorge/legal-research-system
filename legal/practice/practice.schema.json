@@ -1,0 +1,222 @@
+{
+  "$defs": {
+    "Excerpt": {
+      "additionalProperties": false,
+      "properties": {
+        "locator": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Locator",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "locator",
+        "quote"
+      ],
+      "title": "Excerpt",
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "conclusion": {
+          "maxLength": 1500,
+          "minLength": 1,
+          "title": "Conclusion",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "facts": {
+          "items": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "court_error": {
+          "anyOf": [
+            {
+              "maxLength": 1500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Court Error"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "maxLength": 1500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "queries": {
+          "items": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Queries",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "maxLength": 150,
+            "pattern": "^[a-z]+:art-[0-9]+([.^][0-9]+)*(:[a-z]+-[0-9]+([.^][0-9]+)*)*$",
+            "type": "string"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "excerpts": {
+          "items": {
+            "$ref": "#/$defs/Excerpt"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Excerpts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "conclusion",
+        "conditions",
+        "facts",
+        "court_error",
+        "outcome",
+        "queries",
+        "nodes",
+        "references",
+        "excerpts"
+      ],
+      "title": "Position",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "practice-1",
+      "title": "Version",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "review",
+        "plenum",
+        "decision",
+        "presidium"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 1500,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 1500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "year": {
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Year",
+      "type": "integer"
+    },
+    "category": {
+      "maxLength": 1500,
+      "minLength": 1,
+      "title": "Category",
+      "type": "string"
+    },
+    "coverage": {
+      "enum": [
+        "full",
+        "partial"
+      ],
+      "title": "Coverage",
+      "type": "string"
+    },
+    "positions": {
+      "items": {
+        "$ref": "#/$defs/Position"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Positions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "kind",
+    "title",
+    "source",
+    "year",
+    "category",
+    "coverage",
+    "positions"
+  ],
+  "title": "Document",
+  "type": "object"
+}

@@ -14,6 +14,10 @@ class Service:
 
     def handle(self, path, data):
         dialog = data.get("dialog", "default")
+        if path.startswith("/practice/"):
+            from .practice.api import handle
+
+            return handle(self.corpus, self.allow_import, path, data)
         if path == "/drafts/download":
             return self.store.drafts.download(dialog, data["id"])
         if path.startswith("/case/"):

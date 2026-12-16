@@ -24,6 +24,7 @@ def notebook(trace):
                         ids.append(
                             str(
                                 item.get("point")
+                                or item.get("position_id")
                                 or item.get("article")
                                 or item.get("id")
                                 or item.get("label")

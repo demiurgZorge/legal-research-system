@@ -1,10 +1,14 @@
 from .ranking import rank
 
 
-def search_pool(archive, ai, external, queries, code, events=None):
+def search_pool(archive, ai, external, queries, code, events=None, *, practice=None):
     groups = []
     for query in queries:
         vector = ai.vector(query)
+        if practice is not None and query == queries[0]:
+            from ..practice.search import search
+
+            practice.extend(search(external.index, code, vector=vector, limit=5))
         hits = archive.retrieve(vector, ai.space)
         if code:
             hits = [h for h in hits if h["article"].startswith(code + ":")]
