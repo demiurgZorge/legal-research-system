@@ -9,12 +9,6 @@ def read(path):
 
 def load(path='config.toml'):
     cfg = read(path)
-    local = cfg.get('local', {})
-    corpus = cfg.get('corpus', {})
-    standalone = {'model', 'chat_url', 'embedding_model', 'embedding_url', 'archive'} <= local.keys()
-    connected = {'uri', 'user', 'password', 'database', 'postgres'} <= corpus.keys()
-    if standalone and (connected or corpus.get('enabled') is False) and not cfg.get('legacy_file'):
-        return cfg
     if 'memory' in cfg or cfg.get('legacy_file'):
         source = cfg if 'memory' in cfg else read(Path(path).parent / cfg['legacy_file'])
         inherited = convert(source)
