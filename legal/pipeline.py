@@ -3,9 +3,9 @@ import csv
 import hashlib
 import io
 import json
-import unicodedata
 from .context.manager import ContextManager
 from .values import encode
+from .generation.normalize import normalize
 from .agent.prompts import METHOD
 from .sources import source_from_node_id
 
@@ -60,7 +60,7 @@ class Extract:
         result,_ = ContextManager(self.ai).json('Создание CSV',METHOD,dict(title=title,text=data['text']))
         if not isinstance(result['concepts'],list) or not isinstance(result['summary'],str):
             raise ValueError('Ответ модели не соответствует формату')
-        return dict(concepts=[dict(concept=c,node_id=article) for c in result['concepts']
+        return dict(concepts=[dict(concept=c,node_id=node_id) for c in result['concepts']
                               if isinstance(c,str) and c.strip()],
             summaries=[dict(summary_id=key(code,node_id),source_id=code,article_id=article,
                 article_title=title,point_id=node_id,point_label=node_id,summary=result['summary'],
@@ -73,14 +73,19 @@ def prepare(kind, rows):
     for row in rows:
         article = row['node_id' if kind=='concepts' else 'article_id'].strip()
         code = source_from_node_id(article).id
-        if not article.startswith(code+':art-') or article.count(':')!=1:
+        node = article
+        if kind=='concepts':
+            article=':'.join(node.split(':')[:2])
+        branch=kind=='summaries' and row.get('point_id')==article and article.startswith((code+':sec-',code+':subsec-',code+':ch-'))
+        if not branch and (not article.startswith(code+':art-') or article.count(':')!=1):
             raise ValueError('Ожидался ID статьи')
         if kind=='concepts':
             text = row['concept'].strip()
-            norm = ' '.join(unicodedata.normalize('NFKC',text).casefold().split())
+            norm = normalize(text)
             if not norm:
                 raise ValueError('Пустое понятие')
-            item = grouped.setdefault(key(code,norm),dict(code=code,norm=norm,text=text,ids=set()))
+            item = grouped.setdefault(key(code,norm),dict(code=code,norm=norm,text=text,ids=set(),nodes=set()))
+            item["nodes"].add(node)
             item['ids'].add(article)
         else:
             point = row['point_id'].strip()
@@ -108,22 +113,34 @@ class IndexWriter:
     def write(self, kind, rows):
         items = prepare(kind,rows)
         with self.index.connect(write=True) as db:
+            from .generation.storage import initialize, metadata
+            for code in {item['code'] for item in items.values()}:
+                initialize(db,code)
             for uid, item in items.items():
                 item.update(uid=uid,model=self.index.ai.space)
                 if kind=='concepts':
                     self.concept(db,item)
+                    for node in item['nodes']:
+                        db.execute("""INSERT INTO legal_generation_links VALUES(%s,%s,%s,%s)
+                            ON CONFLICT DO NOTHING""",(item['code'],item['uid'],node,':'.join(node.split(':')[:2])))
+                        metadata(db,item['code'],kind,node,dict(source='csv'))
                 else:
                     self.summary(db,item)
+                    metadata(db,item['code'],kind,item['point_id'],dict(source='csv'))
         return len(items)
 
     def concept(self, db, p):
-        old = db.execute("""SELECT embedding_model,article_ids FROM legal_concept_embeddings
-            WHERE id=%(uid)s FOR UPDATE""",p).fetchone()
+        # Older importers could generate a different ID for the same normalized term.
+        old = db.execute("""SELECT id,embedding_model,article_ids FROM legal_concept_embeddings
+            WHERE code_id=%(code)s AND (id=%(uid)s OR normalized_concept=%(norm)s)
+            ORDER BY (id=%(uid)s) DESC,id LIMIT 1 FOR UPDATE""",p).fetchone()
+        if old:
+            p['uid'] = old['id']
         p['ids'] = encode(sorted(p['ids'] | set(old['article_ids'] if old else [])))
         if old and old['embedding_model']==p['model']:
             db.execute("""UPDATE legal_concept_embeddings SET article_ids=%(ids)s::jsonb,
                 updated_at=now() WHERE id=%(uid)s""",p)
-            return
+            return True
         p['v'] = encode(self.index.ai.vector(p['text']))
         db.execute("""INSERT INTO legal_concept_embeddings
             (id,code_id,concept,normalized_concept,article_ids,embedding,embedding_model)

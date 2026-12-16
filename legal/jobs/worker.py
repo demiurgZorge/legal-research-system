@@ -11,7 +11,8 @@ from .repository import KINDS, Jobs
 
 
 class Worker:
-    def __init__(self, archive, ai, corpus):
+    def __init__(self, archive, ai, corpus, writable=False):
+        self.writable = writable
         self.archive, self.ai, self.corpus = archive, ai, corpus
         self.stop = Event()
         self.thread = Thread(target=self.run, daemon=True, name="research-worker")
@@ -23,6 +24,11 @@ class Worker:
             while not self.stop.is_set():
                 job = jobs.claim()
                 if not job:
+                    if self.writable and self.corpus:
+                        from ..generation.runner import step
+
+                        if step(store.db, self.corpus, self.ai):
+                            continue
                     self.stop.wait(0.25)
                     continue
                 self.perform(store, jobs, job)

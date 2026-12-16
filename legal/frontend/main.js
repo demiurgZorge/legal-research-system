@@ -15,12 +15,14 @@ import { openTask, onDone, inspectJob } from './jobs/results.js'
 import { showCase, bindDocuments } from './documents/contents.js'
 import { bindUpload } from './documents/upload.js'
 import { switchCase, updateCases, bindCases } from './workspace/cases.js'
+import { openGeneration } from './generation/main.js'
 import { openLab } from './lab/main.js'
 import { bindChat } from './chat/form.js'
 
 function bindWorkspace() {
   bindNavigation({
     lab: openLab,
+    csv: openGeneration,
     chat: historyView,
     documents: showCase,
     settings: loadSettings,

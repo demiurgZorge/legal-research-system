@@ -51,7 +51,7 @@ class Index:
             SELECT * FROM (SELECT DISTINCT ON(article_id)
                 article_id,article_title,point_id,summary,embedding <=> %s::vector AS distance
                 FROM legal_normative_summary_embeddings
-                WHERE source_id=ANY(%s) AND embedding_model=%s
+                WHERE source_id=ANY(%s) AND embedding_model=%s AND article_id LIKE '%%:art-%%'
                 ORDER BY article_id,distance,point_id) AS best
             ORDER BY distance,article_id LIMIT %s""", encode(vector), codes, self.ai.space if model is None else model, limit)
 

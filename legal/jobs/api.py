@@ -14,6 +14,10 @@ class Workspace:
         self.settings = Settings(store.db, ai)
 
     def handle(self, path, data):
+        if path.startswith("/generation/"):
+            from ..generation.api import GenerationAPI
+
+            return GenerationAPI(self.store, self.corpus, self.ai, self.writable).handle(path, data)
         if path.startswith("/lab/"):
             return Lab(self.store.db, self.corpus).handle(path, data)
         if path == "/context":

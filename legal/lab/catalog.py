@@ -37,6 +37,23 @@ class Catalog:
             model,
         )
 
+    def article_concepts(self, article):
+        from ..generation.storage import ready
+
+        rows = self.concepts([article])
+        code = article.split(":")[0]
+        with self.corpus.index.connect() as db:
+            if rows and ready(db, code):
+                links = db.execute(
+                    """SELECT concept_id,array_agg(node ORDER BY node) AS nodes
+                    FROM legal_generation_links WHERE code=%s AND article=%s GROUP BY concept_id""",
+                    (code, article),
+                ).fetchall()
+                by_id = {r["concept_id"]: r["nodes"] for r in links}
+                for row in rows:
+                    row["node_ids"] = by_id.get(row["id"], [])
+        return rows
+
     def article(self, article):
         data = self.corpus.call("get_text", dict(node_id=article))
         if not data.get("text"):
@@ -45,7 +62,7 @@ class Catalog:
             article=article,
             title=self.corpus.nav.titles([article]).get(article, article),
             text=data["text"],
-            concepts=self.concepts([article]),
+            concepts=self.article_concepts(article),
             summaries=self.summaries([article]),
         )
 

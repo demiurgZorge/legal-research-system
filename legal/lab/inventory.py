@@ -17,7 +17,7 @@ def inventory(corpus, code):
     )
     summaries = corpus.index.rows(
         """SELECT embedding_model AS model,article_id,point_id,source_node_ids
-        FROM legal_normative_summary_embeddings WHERE source_id=%s""",
+        FROM legal_normative_summary_embeddings WHERE source_id=%s AND article_id LIKE '%%:art-%%'""",
         code,
     )
     return coverage(nodes, concepts, summaries, code, corpus.index.ai.space)

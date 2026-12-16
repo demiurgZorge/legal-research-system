@@ -5,7 +5,7 @@ from .research import Research
 class CaseAPI:
     def __init__(self, repo, ai):
         self.repo = repo
-        self.importer = Importer(repo)
+        self.importer = Importer(repo, getattr(ai, "recognize_image", None))
         self.research = Research(repo, ai)
 
     def handle(self, path, case, data):
