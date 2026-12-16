@@ -169,6 +169,51 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(publish.call_args.args[3], ["Срок"] if mode == "all" else None)
             self.assertEqual(self.ai.json.call_count, 2)
 
+    def summary_job(self, retries):
+        opt = Options(code="uk", kind="summaries", short=2, long=4, retries=retries)
+        config = dict(
+            options=opt.model_dump(), prompts=self.prompts.freeze(opt),
+            limits={}, space="local", model="test", uuid="summary",
+        )
+        unit = dict(self.unit, code="uk", node="uk:art-150", kind="summaries")
+        return Queue(self.db).start(config, [unit], "plan")["id"]
+
+    @patch("legal.generation.runner.publish")
+    def test_summary_retry_explains_length(self, publish):
+        job = self.summary_job(1)
+        publish.return_value = dict(values=["Повреждение в состоянии аффекта"], reused=0)
+        self.ai.json.side_effect = [
+            {"summary": "Причинение повреждения в состоянии аффекта"},
+            {"summary": "Повреждение в состоянии аффекта"},
+        ]
+        with self.assertLogs(level="WARNING") as logs:
+            step(self.db, self.corpus, self.ai)
+        self.assertIn("uk:art-150", logs.output[0])
+        first, second = self.ai.json.call_args_list
+        self.assertEqual(first.args[1], second.args[1])
+        self.assertIn("5 слов", second.args[0])
+        self.assertIn("Сократи", second.args[0])
+        self.assertEqual(publish.call_count, 1)
+        self.assertEqual(publish.call_args.args[3], ["Повреждение в состоянии аффекта"])
+        self.assertEqual(Queue(self.db).log(job, 0, True)["items"], [])
+
+    @patch("legal.generation.runner.publish")
+    def test_invalid_summary_keeps_diagnostics_and_skips_publish(self, publish):
+        for answer, reason in [
+            ({"result": "текст"}, "отсутствует"),
+            ({"summary": ["текст"]}, "массив"),
+            ({"summary": " "}, "пустое"),
+            ({"summary": "Срок"}, "Добавь"),
+        ]:
+            job = self.summary_job(0)
+            self.ai.json.return_value = answer
+            with self.assertLogs(level="WARNING"):
+                step(self.db, self.corpus, self.ai)
+            error = Queue(self.db).log(job, 0, True)["items"][0]["error"]
+            self.assertIn(reason, error)
+            self.assertIn("Ответ модели", error)
+        publish.assert_not_called()
+
     @patch("legal.generation.library.records")
     def test_shared_vector_and_confirmation(self, records):
         records.return_value = [dict(id="shared", node=n, text="Срок") for n in (P, A)]

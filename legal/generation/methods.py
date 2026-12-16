@@ -1,5 +1,6 @@
 """Каждая методика определяет контракт ответа и адаптер записи."""
 
+from ..values import encode
 from .normalize import normalize
 
 
@@ -28,19 +29,51 @@ class Concepts:
         return store.concepts(unit, values)
 
 
+class SummaryError(ValueError):
+    """Причина для повторного запроса и отдельный фрагмент ответа для журнала."""
+
+    def __init__(self, reason, result):
+        super().__init__(reason)
+        raw = encode(result)
+        self.preview = raw[:1500] + ("…" if len(raw) > 1500 else "")
+
+
 class Summaries:
     label = "Резюме"
     instruction = "Составь одно точное резюме целевого узла и предоставленной ветки. Укажи существенные условия, участников, исключения и последствия, если они есть. Не добавляй сведений из контекста."
     schema = '{"summary":"текст"}'
 
     def constraint(self, options):
-        return f"От {options.short} до {options.long} слов."
+        return (
+            f"Поле summary должно содержать одну строку от {options.short} до "
+            f"{options.long} слов включительно. Считай слова по пробелам. "
+            "Проверь длину перед ответом. При необходимости переформулируй текст."
+        )
 
     def validate(self, result, options):
-        text = result.get("summary")
-        if not isinstance(text, str) or not options.short <= len(text.split()) <= options.long:
-            raise ValueError("Ожидается строка summary заданной длины")
-        return [" ".join(text.split())]
+        if "summary" not in result:
+            raise SummaryError("В ответе отсутствует поле summary.", result)
+        text = result["summary"]
+        if not isinstance(text, str):
+            kind = {
+                list: "массив", dict: "объект", type(None): "null", bool: "логическое значение"
+            }.get(type(text), "число")
+            raise SummaryError(f"В поле summary получен {kind}. Нужна строка.", result)
+        words = text.split()
+        count = len(words)
+        if not count:
+            raise SummaryError("Поле summary пустое. Заполни его по исходному тексту.", result)
+        if not options.short <= count <= options.long:
+            correction = (
+                "Сократи формулировку, сохрани существенные условия."
+                if count > options.long
+                else "Добавь существенные детали из исходного текста."
+            )
+            raise SummaryError(
+                f"Длина summary · {count} слов. Допустимо от {options.short} до "
+                f"{options.long}. {correction}", result
+            )
+        return [" ".join(words)]
 
     def publish(self, store, unit, values):
         return store.summary(unit, values[0])

@@ -29,6 +29,8 @@ function log(id, offset = 0, errors = false) {
         ' · глубина ' +
         (options.depth === -1 ? 'вся ветка' : options.depth),
     )
+    if (options.kind !== 'concepts' && options.mode !== 'embed')
+      add(config, 'p', `Резюме · от ${options.short} до ${options.long} слов · повторов при ошибке модели · ${options.retries}`)
     if (options.first || options.last)
       add(
         config,

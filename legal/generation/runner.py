@@ -5,7 +5,7 @@ from time import perf_counter
 from ..adapters import ServiceError
 from ..jobs.context import with_limits
 from ..values import now
-from .methods import METHODS
+from .methods import METHODS, SummaryError
 from .options import Options
 from .prompts import generate
 from .queue import Queue
@@ -27,12 +27,25 @@ def process(index, ai, row, cfg):
     prompt = cfg["prompts"][kind]
     values = None
     if opt.mode != "embed":
-        for attempt in range(opt.retries + 1):
+        for attempt in range(1, opt.retries + 2):
             try:
                 values = generate(ai, unit, prompt, opt)
                 break
+            except SummaryError as exc:
+                logging.warning(
+                    "Generation item %s · %s · попытка %s/%s · %s",
+                    row["id"], unit["node"], attempt, opt.retries + 1, exc,
+                )
+                if attempt > opt.retries:
+                    raise
+                prompt = dict(
+                    prompt,
+                    system=cfg["prompts"][kind]["system"]
+                    + f"\nИсправь ошибку попытки № {attempt}. {exc} "
+                    "Составь резюме заново по исходному тексту.",
+                )
             except (ValueError, ServiceError):
-                if attempt == opt.retries:
+                if attempt > opt.retries:
                     raise
     meta = dict(
         token=cfg["uuid"] + ":" + str(row["id"]),
@@ -56,6 +69,9 @@ def step(db, corpus, ai):
     start = perf_counter()
     try:
         result = execute(corpus.index, ai, row)
+    except SummaryError as exc:
+        error = f"{exc}\nОтвет модели (последняя попытка)\n{exc.preview}"
+        queue.finish(row, perf_counter() - start, error=error)
     except Exception as exc:
         logging.warning("Generation item %s failed: %s", row["id"], type(exc).__name__)
         error = (
