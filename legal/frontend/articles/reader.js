@@ -1,7 +1,8 @@
+import { cleanText } from './parts.js'
 import { $, add } from '../core/dom.js'
 import { tool } from '../core/api.js'
 import { run } from '../core/actions.js'
-import { title, loadTitles, identity, cleanText } from './titles.js'
+import { title, loadTitles, identity } from './titles.js'
 
 export function openArticle(id, hint) {
   return run(async () => {

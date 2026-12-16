@@ -1,3 +1,4 @@
+import { partLabel } from './parts.js'
 import { $, out, add } from '../core/dom.js'
 import { page } from '../core/page.js'
 import { tool } from '../core/api.js'
@@ -22,6 +23,8 @@ async function search(model) {
     const card = add(out, 'article')
     if (row.concept) add(card, 'h3', row.concept)
     else article(card, row.article_id || row.id, row.article_title || row.title)
+    const part = partLabel(row.point_id)
+    if (part) add(card, 'strong', part)
     if (row.summary) add(card, 'p', row.summary)
     if (row.distance != null)
       add(

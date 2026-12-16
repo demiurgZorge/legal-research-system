@@ -1,12 +1,13 @@
+import { cleanText, sourceId } from '../articles/parts.js'
 import { $, out, add } from '../core/dom.js'
 import { post } from '../core/api.js'
-import { loadTitles, cleanText, caption } from '../articles/titles.js'
+import { loadTitles, caption } from '../articles/titles.js'
 import { enqueue } from '../jobs/submit.js'
 
 export async function samples(root, rows) {
   await loadTitles(rows.map((r) => r.article_id || r.node_id))
   for (const row of rows) {
-    const id = row.article_id || row.node_id
+    const id = sourceId(row.article_id || row.node_id, row.point_id)
     const item = add(root, 'article')
     caption(item, id, row.article_title)
     add(item, 'p', row.concept || row.summary)

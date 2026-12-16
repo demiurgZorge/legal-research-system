@@ -1,6 +1,7 @@
+import { cleanText, sourceId } from '../articles/parts.js'
 import { $, out, add } from '../core/dom.js'
 import { page } from '../core/page.js'
-import { title, loadTitles, sourceName, cleanText } from '../articles/titles.js'
+import { title, loadTitles, sourceName } from '../articles/titles.js'
 import { showActivity, showSpecialist } from './activity.js'
 import { draftLinks, downloadButton } from '../documents/download.js'
 
@@ -43,7 +44,7 @@ export function showReport(r) {
   r.evidence.forEach((e, i) => {
     const d = add(card, 'details')
     const hint = e.title || r.candidates.find((h) => h.article === e.article)?.title
-    add(d, 'summary', '[' + (i + 1) + '] ' + title(e.article, hint))
+    add(d, 'summary', '[' + (i + 1) + '] ' + title(sourceId(e.article, e.point), hint))
     if (!e.article.startsWith('case:'))
       add(
         d,

@@ -1,16 +1,24 @@
+import { partHeading } from '../articles/parts.js'
 import { add } from '../core/dom.js'
 import { tool } from '../core/api.js'
 import { run } from '../core/actions.js'
 import { title } from '../articles/titles.js'
 import { openArticle } from '../articles/reader.js'
 
+function nodeName(node) {
+  if (/:art-[^:]+:/.test(node.id)) {
+    return partHeading(node.id, node.name || '') || 'Вводный текст'
+  }
+  if (node.name && node.name !== node.id) return node.name
+  return node.level === 'art' ? title(node.id) : 'Без названия'
+}
+
 export function tree(root, nodes) {
   if (!nodes.length) add(root, 'p', 'Нет вложенных разделов')
   for (const n of nodes) {
     const group = add(root, 'div')
     group.className = 'branch'
-    const name =
-      n.name && n.name !== n.id ? n.name : n.level === 'art' ? title(n.id) : 'Без названия'
+    const name = nodeName(n)
     const b = add(group, 'button', name)
     b.className = 'line'
     const nested = add(group, 'div')
@@ -26,8 +34,6 @@ export function tree(root, nodes) {
         nested.hidden = !nested.hidden
       }
     } else if (n.id.includes(':art-')) {
-      const label = n.id.split(':').at(-1).split('-').slice(1).join('-')
-      if (label && !name.includes(label)) b.textContent = name + ' ' + label
       b.onclick = () => openArticle(n.id)
     } else b.onclick = () => expandNode(nested, n.id)
   }

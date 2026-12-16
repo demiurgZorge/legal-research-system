@@ -1,3 +1,4 @@
+import { cleanText, partLabel } from '../legal/frontend/articles/parts.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CaseDrafts } from '../legal/frontend/workspace/drafts.js'
@@ -48,4 +49,25 @@ test('Блокировка ограничена делом, типом дейс�
   queue.jobs = [done]
   assert.ok(!queue.busy('A', 'case/study', 3))
   assert.deepEqual(queue.completed([done]), [])
+})
+
+test('Нумерация из ID графа сохраняет вложенность и пропуски', () => {
+  assert.equal(partLabel('nk:art-379:p-2:a-3'), 'Пункт 2 · Абзац 3')
+  assert.equal(partLabel('ak:art-12.10:p-4:p-4.1:a-2'), 'Пункт 4 · Подпункт 4.1 · Абзац 2')
+  assert.equal(partLabel('gk:art-116^2:p-3^1'), 'Пункт 3^1')
+  assert.equal(partLabel('ak:art-1:p-0'), '')
+  assert.equal(partLabel('case:3:5'), '')
+  const source = 'abz [id: nk:art-379:p-2:a-3]\nОдин\n\nabz [id: nk:art-379:p-2:a-8]\nДва'
+  assert.equal(cleanText(source), 'Пункт 2 · Абзац 3\nОдин\n\nПункт 2 · Абзац 8\nДва')
+})
+
+test('Сохраняются текст, содержательные названия и уже указанные номера', () => {
+  assert.equal(cleanText('Пункт 12. [id: gk:art-1:p-12]\r\nТекст'), 'Пункт 12\r\nТекст')
+  assert.equal(cleanText('gk:art-1:p-5 [id: gk:art-1:p-5]'), 'Пункт 5')
+  assert.equal(cleanText('Условия [id: gk:art-1:p-1]'), 'Пункт 1 · Условия')
+  assert.equal(cleanText('абзац [id: nk:art-379:a-7]'), 'Абзац 7')
+  assert.equal(
+    cleanText('1. Текст без адреса\n2. Другой текст'),
+    '1. Текст без адреса\n2. Другой текст',
+  )
 })

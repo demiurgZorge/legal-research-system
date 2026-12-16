@@ -1,5 +1,6 @@
+import { cleanText, referenceLabel, sourceId } from '../articles/parts.js'
 import { add } from '../core/dom.js'
-import { cleanText, caption } from '../articles/titles.js'
+import { caption } from '../articles/titles.js'
 import { article } from '../articles/reader.js'
 
 export function showSpecialist(card, r) {
@@ -14,13 +15,16 @@ export function showSpecialist(card, r) {
         add(
           card,
           'small',
-          '↓ ' + result.edges[i - 1].source_id + ' → ' + result.edges[i - 1].target_id,
+          '↓ ' +
+            referenceLabel(result.edges[i - 1].source_id) +
+            ' → ' +
+            referenceLabel(result.edges[i - 1].target_id),
         )
       article(card, id)
     }
   }
   for (const e of r.evidence) {
-    caption(card, e.article, e.title)
+    caption(card, sourceId(e.article, e.point), e.title)
     add(card, 'pre', e.article.startsWith('case:') ? e.original : cleanText(e.original))
   }
 }

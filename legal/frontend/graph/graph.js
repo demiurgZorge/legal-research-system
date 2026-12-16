@@ -1,7 +1,8 @@
+import { cleanText, isPartName, partHeading, partLabel } from '../articles/parts.js'
 import { $, out, add } from '../core/dom.js'
 import { tool } from '../core/api.js'
 import { bind } from '../core/actions.js'
-import { loadTitles, cleanText, caption } from '../articles/titles.js'
+import { loadTitles, caption } from '../articles/titles.js'
 import { article } from '../articles/reader.js'
 import { renderAppendix } from './appendix.js'
 import { tree } from './tree.js'
@@ -21,11 +22,15 @@ export async function renderGraph(data) {
     const n = data.node
     const path = Array.isArray(n.path) ? n.path : []
     path
-      .filter((s) => s !== n.name && !/^[a-z]+:[a-z]+-/.test(s))
+      .filter((s) => s !== n.name && !isPartName(s) && !/^[a-z]+:[a-z]+-/.test(s))
       .forEach((s, i) => {
         add(out, 'div', s).style.paddingLeft = i + 'em'
       })
-    if (n.name !== n.id && n.level !== 'art') add(out, 'h3', n.name)
+    if (n.name && n.name !== n.id && n.level !== 'art' && !isPartName(n.name)) {
+      const label = partLabel(n.id)
+      const heading = label ? partHeading(n.id, n.name) : n.name
+      if (heading !== label) add(out, 'h3', heading)
+    }
     if (n.id.includes(':art-')) {
       await loadTitles([n.id])
       article(out, n.id, n.level === 'art' ? n.name : undefined, false)

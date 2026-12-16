@@ -78,8 +78,30 @@ async function test() {
   ]) {
     output.children = []
     await render()
-    assert.match(output.text(), /Статья 1. Пример.*gk:art-1.*Текст/s)
+    assert.match(output.text(), /Статья 1. Пример.*gk:art-1.*Пункт 1.*Текст/s)
     assert.doesNotMatch(output.text(), /\[id:|queries|selected/)
+  }
+  output.children = []
+  const { samples } = await import('../legal/frontend/indexing/export.js')
+  const article = 'nk:art-379'
+  const point = article + ':p-2:a-3'
+  const node = { id: point, name: 'abz', level: 'a', path: ['пункт', 'abz'] }
+  titles.set(article, 'Статья 379. Объект налогообложения')
+  const evidence = [{ article, point, original: 'Текст' }]
+  for (const render of [
+    () => renderGraph({ status: 'ok', children: [node] }),
+    () => renderGraph({ status: 'ok', node }),
+    () => renderGraph({ status: 'ok', references: [{ target_id: point }] }),
+    () => renderGraph({ status: 'ok', node_id: point, text: 'Текст' }),
+    () => showReport({ status: 'specialist', special_result: {}, evidence }),
+    () => showReport({ claims: [], queries: [], selected: [], candidates: [], evidence }),
+    () => samples(output, [{ article_id: article, point_id: point, source_text: 'Текст' }]),
+    () => samples(output, [{ article_id: article, source_text: 'abz [id: ' + point + ']\nТекст' }]),
+  ]) {
+    output.children = []
+    await render()
+    assert.match(output.text(), /Пункт 2 · Абзац 3/)
+    assert.doesNotMatch(output.text(), /abz|\[id:/)
   }
   output.children = []
   const { renderCase } = await import('../legal/frontend/documents/contents.js')
