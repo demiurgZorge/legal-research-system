@@ -47,6 +47,7 @@ class LocalAI:
             raise ValueError("max_rounds должен быть от 1 до 50")
         self.chat = settings["chat_url"]
         self.embed = settings["embedding_url"]
+        self.embedding_protocol = settings.get("embedding_protocol", "native")
 
     @staticmethod
     def post(url, payload, label, timeout):
@@ -64,14 +65,16 @@ class LocalAI:
             raise ServiceError(f"{label} · {target} · сервер вернул некорректный JSON") from exc
 
     def vector(self, value):
+        openai = self.embedding_protocol == "openai"
+        payload = {"input": value, "model": self.space} if openai else {"text": value}
         result = self.post(
-            self.embed, {"text": value}, "Эмбеддинги · local.embedding_url", limit("embed_timeout")
+            self.embed, payload, "Эмбеддинги · local.embedding_url", limit("embed_timeout")
         )
         try:
-            v = result["embedding"]
+            v = result["data"][0]["embedding"] if openai else result["embedding"]
             cosine(v, v)
             return v
-        except (KeyError, TypeError, ValueError) as exc:
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ServiceError(
                 f"Эмбеддинги · {destination(self.embed)} · ожидается непустой числовой вектор в поле embedding"
             ) from exc
