@@ -16,7 +16,7 @@ def main():
     parser.add_argument('--dialog', default='default')
     args = parser.parse_args()
     cfg = load()
-    ai = LocalAI(cfg['local'])
+    ai = LocalAI(cfg['local'], practice=cfg.get('llm5'))
     corpus = ExistingCorpus(cfg["corpus"], ai) if cfg.get('corpus',{}).get('enabled') else None
     store = Archive(cfg['local']['archive'])
     with closing(store.db):

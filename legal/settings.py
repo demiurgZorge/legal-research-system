@@ -14,6 +14,8 @@ def load(path='config.toml'):
         inherited = convert(source)
         for section in ('local','corpus'):
             inherited[section].update(cfg.get(section,{}))
+        if "llm5" in cfg or "llm5" in source:
+            inherited["llm5"] = {**source.get("llm5", {}), **cfg.get("llm5", {})}
         return inherited
     return cfg
 

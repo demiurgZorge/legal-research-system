@@ -40,7 +40,12 @@ class Worker:
                 kind = job["kind"]
                 checkpoint(KINDS[kind])
                 service = Service(store, self.ai, self.corpus)
-                if kind == "lab":
+                if kind == "practice/analyze":
+                    from ..practice.extraction import analyze
+
+                    result = analyze(self.ai, json.loads(job["input"]))
+                    committing()
+                elif kind == "lab":
                     from ..lab.experiments import experiment
 
                     result = experiment(self.corpus, self.ai, json.loads(job["input"]))

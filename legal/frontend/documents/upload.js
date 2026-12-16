@@ -4,7 +4,7 @@ import { rpc } from '../core/api.js'
 import { showCase } from './contents.js'
 import { refreshLinks } from '../workspace/links.js'
 
-function fileContent(file) {
+export function fileContent(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result.split(',')[1])

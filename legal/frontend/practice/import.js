@@ -52,61 +52,62 @@ export async function importer(root) {
         } catch (error) {
           throw Error('Некорректный JSON · ' + error.message)
         }
-        const preview = await post('practice/preview', { document: doc })
-        if (file.files[0] !== chosen) return
-        const box = add(out, 'article')
-        heading(box, doc)
-        add(
-          box,
-          'small',
-          doc.id +
-            ' · позиций ' +
-            doc.positions.length +
-            ' · узлов графа ' +
-            preview.nodes +
-            ' · векторов ' +
-            preview.vectors +
-            ' · ' +
-            preview.model,
-        )
-        if (preview.duplicate) add(box, 'p', 'Эта версия уже загружена.')
-        else if (!page.info.writable)
-          add(box, 'p', 'Для записи включите corpus.allow_import в настройках сервера.')
-        else {
-          const replacement = preview.previous
-          if (replacement)
-            add(box, 'p', 'Будут заменены все позиции документа «' + replacement.title + '».')
-          const button = action(
-            box,
-            replacement ? 'Заменить документ' : 'Сохранить и создать эмбеддинги',
-            () => {
-              if (
-                replacement &&
-                !confirm('Заменить все позиции и векторы документа ' + doc.id + '?')
-              )
-                return
-              run(
-                async () => {
-                  file.disabled = true
-                  try {
-                    await post('practice/import', { document: doc, token: preview.token })
-                    button.replaceWith(
-                      document.createTextNode('Документ сохранён и доступен для поиска.'),
-                    )
-                  } finally {
-                    file.disabled = false
-                  }
-                },
-                false,
-                button,
-              )
-            },
-          )
-        }
-        for (const p of doc.positions) position(box, p)
+        await previewDocument(doc, file, chosen)
       },
       true,
       e.submitter,
     )
   }
+}
+
+export async function previewDocument(doc, file, chosen) {
+  const preview = await post('practice/preview', { document: doc })
+  if (file && file.files[0] !== chosen) return
+  const box = add(out, 'article')
+  heading(box, doc)
+  add(
+    box,
+    'small',
+    doc.id +
+      ' · позиций ' +
+      doc.positions.length +
+      ' · узлов графа ' +
+      preview.nodes +
+      ' · векторов ' +
+      preview.vectors +
+      ' · ' +
+      preview.model,
+  )
+  if (preview.duplicate) add(box, 'p', 'Эта версия уже загружена.')
+  else if (!page.info.writable)
+    add(box, 'p', 'Для записи включите corpus.allow_import в настройках сервера.')
+  else {
+    const replacement = preview.previous
+    if (replacement)
+      add(box, 'p', 'Будут заменены все позиции документа «' + replacement.title + '».')
+    const button = action(
+      box,
+      replacement ? 'Заменить документ' : 'Сохранить и создать эмбеддинги',
+      () => {
+        if (replacement && !confirm('Заменить все позиции и векторы документа ' + doc.id + '?'))
+          return
+        run(
+          async () => {
+            if (file) file.disabled = true
+            try {
+              await post('practice/import', { document: doc, token: preview.token })
+              button.replaceWith(
+                document.createTextNode('Документ сохранён и доступен для поиска.'),
+              )
+            } finally {
+              if (file) file.disabled = false
+            }
+          },
+          false,
+          button,
+        )
+      },
+    )
+  }
+  for (const p of doc.positions) position(box, p)
 }

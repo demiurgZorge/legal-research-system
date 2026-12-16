@@ -24,6 +24,7 @@ export async function enqueue(kind, data) {
       if (result.duplicate) $('status').textContent = 'Такая задача уже запущена.'
     } else if (!result.duplicate && kind === 'ask') caseDrafts.clearSent(dialog, data.question)
     await poll()
+    return result
   } catch (error) {
     $('network').textContent = error.message
   } finally {

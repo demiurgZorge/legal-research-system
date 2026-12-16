@@ -4,6 +4,7 @@ from ..context.monitor import install as install_monitor
 from ..values import digest, encode, now
 
 KINDS = {
+    "practice/analyze": "Разбор судебной практики",
     "lab": "Сравнение поиска",
     "ask": "Диалог",
     "case/study": "Исследование документа",
@@ -28,6 +29,9 @@ def install(db):
       id INTEGER PRIMARY KEY, dialog TEXT NOT NULL,kind TEXT NOT NULL,title TEXT,
       signature TEXT,token TEXT UNIQUE, input TEXT,limits TEXT,created TEXT,
       status TEXT,stage TEXT,progress TEXT NOT NULL DEFAULT '{{}}',error TEXT,result TEXT);
+    CREATE TRIGGER IF NOT EXISTS clear_practice_input AFTER UPDATE OF status ON jobs
+    WHEN NEW.kind='practice/analyze' AND NEW.status IN ('done','failed','cancelled')
+    BEGIN UPDATE jobs SET input='{{}}' WHERE id=NEW.id; END;
     CREATE UNIQUE INDEX IF NOT EXISTS jobs_active ON jobs(signature) WHERE status IN {ACTIVE};
     CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status,id);
     CREATE INDEX IF NOT EXISTS runs_dialog ON runs(dialog,id);
@@ -59,7 +63,10 @@ class Jobs:
             raise ValueError("Укажите дело")
         target = None
         title = KINDS[kind]
-        if kind == "ask":
+        if kind == "practice/analyze":
+            title = "Практика · " + str(data.get("name", ""))
+            target = digest(data.get("content"))
+        elif kind == "ask":
             title = data.get("question", "").strip()
             if not title:
                 raise ValueError("Введите вопрос")
@@ -78,7 +85,7 @@ class Jobs:
         elif kind in ("extract", "study"):
             title = data.get("node_id") or data.get("point") or title
             target = title
-        signature = digest([case, kind, target])
+        signature = digest([None if kind == "practice/analyze" else case, kind, target])
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             row = self.db.execute(

@@ -23,8 +23,10 @@ class Service:
         if path.startswith("/case/"):
             return CaseAPI(self.store.documents, self.ai).handle(path, dialog, data)
         if path == "/info":
+            profile = getattr(self.ai, "practice", None)
             return dict(
                 sources={k: v.name for k, v in SOURCES.items()},
+                practice_model=profile.get("model") if isinstance(profile, dict) and profile.get("base_url") else None,
                 connected=self.corpus is not None,
                 writable=self.allow_import,
             )

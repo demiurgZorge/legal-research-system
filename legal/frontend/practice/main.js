@@ -1,3 +1,4 @@
+import { analyzeForm, openDraft } from './analyze.js'
 import { $, out, action, add } from '../core/dom.js'
 import { run } from '../core/actions.js'
 import { post } from '../core/api.js'
@@ -53,7 +54,7 @@ function search(root) {
     )
   }
 }
-export function openPractice() {
+export function openPractice(jobId) {
   const tabs = $('practiceTabs'),
     root = $('practiceForm')
   tabs.replaceChildren()
@@ -66,8 +67,10 @@ export function openPractice() {
     ['Каталог', catalog],
     ['Поиск', search],
     ['Импорт JSON', importer],
+    ['Обработать агентом', analyzeForm],
   ]) {
     const button = action(tabs, label, () => show(button, draw))
   }
-  show(tabs.firstChild, catalog)
+  if (jobId) show(tabs.lastChild, (root) => openDraft(root, jobId))
+  else show(tabs.firstChild, catalog)
 }

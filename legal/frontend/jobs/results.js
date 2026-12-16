@@ -1,3 +1,4 @@
+import { go } from '../workspace/navigation.js'
 import { $, out, add } from '../core/dom.js'
 import { page } from '../core/page.js'
 import { post } from '../core/api.js'
@@ -9,6 +10,8 @@ import { refreshLinks } from '../workspace/links.js'
 import { switchCase } from '../workspace/cases.js'
 
 export async function openTask(job) {
+  if (job.kind === 'practice/analyze')
+    return go('practice', job.status === 'done' ? job.id : undefined)
   if (job.kind === 'lab')
     return switchCase(job.dialog, 'lab', job.status === 'done' ? job.id : 'runs')
   switchCase(

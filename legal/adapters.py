@@ -37,7 +37,8 @@ def reason(error):
 
 
 class LocalAI:
-    def __init__(self, settings):
+    def __init__(self, settings, *, practice=None):
+        self.practice = practice or {}
         self.model = settings["model"]
         self.vision_model = settings.get("vision_model") or self.model
         self.tokenizer_file = settings.get("tokenizer_file")
